@@ -1042,7 +1042,7 @@ $("orderForm").addEventListener("submit",async e=>{
   const message=$("orderMsg");
   if(message)message.innerHTML="";
   closeOrderSuccess();
-  if(submitButton){submitButton.disabled=true;submitButton.textContent="Please wait…";}
+  if(submitButton){submitButton.disabled=true;submitButton.textContent=originalButtonText||"Place Order";}
   // Keep the checkout clean; do not show routine login/order checking text.
   try{
     // Wait until Firebase has restored the browser's saved login session.
