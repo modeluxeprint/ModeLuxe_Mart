@@ -1043,7 +1043,7 @@ $("orderForm").addEventListener("submit",async e=>{
   if(message)message.innerHTML="";
   closeOrderSuccess();
   if(submitButton){submitButton.disabled=true;submitButton.textContent="Please wait…";}
-  if(message)message.innerHTML='<div class="notice">Checking login and order details…</div>';
+  // Keep the checkout clean; do not show routine login/order checking text.
   try{
     // Wait until Firebase has restored the browser's saved login session.
     if(typeof authReady!=="undefined")await authReady;
@@ -1093,7 +1093,7 @@ $("orderForm").addEventListener("submit",async e=>{
       createdAt:new Date().toISOString(),status:"Order Placed",paymentStatus:$("payment").value==="COD"?"Pending":"Payment Pending"
     };
     if(order.payment==="RAZORPAY"){
-      if(message)message.innerHTML='<div class="notice">Secure payment window is opening…</div>';
+      // Open secure payment without showing a routine progress message.
       await startRazorpayPayment(order);
       return;
     }
@@ -1555,7 +1555,7 @@ function startRazorpayPayment(order){
   if(typeof Razorpay==="undefined"){
     $("orderMsg").innerHTML='<div class="notice error">Razorpay Checkout did not load. Please check your internet connection.</div>';return Promise.resolve();
   }
-  $("orderMsg").innerHTML='<div class="notice">Preparing secure payment…</div>';
+  // Keep the checkout clean while the secure payment order is prepared.
   return fetch(RAZORPAY_CREATE_ORDER_URL,{
     method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({amount:Math.round(Number(order.total)*100),currency:"INR",receipt:"mlm_"+order.id})
