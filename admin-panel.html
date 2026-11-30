@@ -1072,7 +1072,7 @@ window.setAdminReturnStatus=async function(orderId,status){
    adminUpdatedAt: stamp,
    ...(status === 'Refund Initiated'
     ? { refundInitiatedAt: stamp }
-    : { refundCompletedAt: stamp })
+    : { refundCompletedAt: stamp, refundedAt: stamp })
   };
 
   const updates = {};
