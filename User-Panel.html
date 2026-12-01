@@ -482,6 +482,11 @@ button.cart-added:disabled{opacity:1!important;}
 @media(min-width:768px){#storeWelcomeHero .store-welcome-banner-image{height:360px;flex-basis:360px}}
 #storeWelcomeHero.has-custom-banner h2,#storeWelcomeHero.has-custom-banner h1,#storeWelcomeHero.has-custom-banner p,#storeWelcomeHero.has-custom-banner>button{display:none!important}
 </style>
+<style id="modeluxe-welcome-slider-dots-overlay-fix">
+#storeWelcomeHero.has-custom-banner{position:relative!important;overflow:hidden!important;}
+#storeWelcomeHero.has-custom-banner #storeWelcomeBannerDots{position:absolute!important;left:0!important;right:0!important;bottom:12px!important;width:100%!important;margin:0!important;padding:0!important;background:transparent!important;z-index:6!important;}
+#storeWelcomeHero.has-custom-banner .store-welcome-banner-image{display:block!important;margin:0!important;}
+</style>
 </head>
 <body>
 <header class="top header-banner"><div class="topinner banner-inner">
@@ -495,7 +500,7 @@ button.cart-added:disabled{opacity:1!important;}
 <main class="wrap">
 
 <section class="hero" id="storeWelcomeHero" aria-label="Welcome to Vaishu ModeLuxe Mart">
-  <img id="storeWelcomeBannerImage" class="store-welcome-banner-image hidden" alt="Welcome to Vaishu ModeLuxe" loading="eager"><div id="storeWelcomeBannerDots" class="hidden" aria-label="Welcome banner slides" style="display:flex;justify-content:center;gap:7px;padding:10px 0;background:#031a36"></div>
+  <img id="storeWelcomeBannerImage" class="store-welcome-banner-image hidden" alt="Welcome to Vaishu ModeLuxe" loading="eager"><div id="storeWelcomeBannerDots" class="hidden" aria-label="Welcome banner slides" style="display:flex;position:absolute;left:0;right:0;bottom:12px;z-index:6;justify-content:center;align-items:center;gap:7px;padding:0;background:transparent;pointer-events:auto"></div>
   <h2>WELCOME TO</h2>
   <h1><span class="hero-vaishu">Vaishu</span><br><span class="hero-brand">ModeLuxe Mart</span></h1>
   <p>Everything You Need In One Place</p>
