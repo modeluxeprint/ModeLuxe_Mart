@@ -858,7 +858,6 @@ function openProductDetails(id){
  const image=galleryImages[0]||p.image||"",quantity=p.quantity||p.weight||"1",unit=p.unit||"Piece",stock=Number(p.stock||0),stockUnit=p.stockUnit||unit;
  const variants=Array.isArray(p.variants)?p.variants.filter(v=>v&&String(v.label||v.name||"").trim()):[];
  const description=p.description||p.details||p.productDescription||"",seller=p.seller||p.sellerName||"",reviews=getProductReviews(p.id),deliveryDays=Number(p.deliveryDays||0);
- const deliveredOrder=orders.find(o=>String(o.status||"").toLowerCase().includes("delivered")&&(o.items||[]).some(i=>String(i.id)===String(p.id)));
  const content=$("productDetailContent");
  window.activeProductGalleryImages=galleryImages;window.activeProductGalleryIndex=0;window.activeProductVariantProductId=String(p.id);window.activeProductVariant=variants.length?variants[0]:null;
  content.innerHTML=`${image?`<div class="product-detail-gallery"><img id="productGalleryMain" class="product-detail-image" src="${esc(image)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.style.display='none'"><div class="product-gallery-thumbs">${galleryImages.length>1?galleryImages.map((src,i)=>`<button type="button" class="product-gallery-thumb" aria-label="Photo ${i+1}" onclick="selectProductGalleryImage(${i})" style="border:${i===0?'2px solid #1765bd':'1px solid #d5dce8'}"><img src="${esc(src)}" alt="Photo ${i+1}" loading="lazy"></button>`).join(""):""}</div>${galleryImages.length>1?`<div class="product-gallery-counter" id="productGalleryCounter">1 / ${galleryImages.length} · Swipe karein ya photo select karein</div>`:""}</div>`:`<div class="image-fallback" style="height:180px">📦 Photo not available</div>`}
@@ -868,15 +867,27 @@ function openProductDetails(id){
  ${variants.length?`<section class="product-detail-info"><strong>${en?"Select Variant":"Variant चुनें"}</strong><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">${variants.map((v,i)=>`<button type="button" class="product-variant-choice" onclick="selectProductVariant(${i})" style="border:${i===0?'2px solid #1765bd':'1px solid #d5dce8'};border-radius:10px;background:${i===0?'#eaf3ff':'#fff'};padding:10px 12px;font-weight:700">${esc(v.label||v.name)}<br><small>₹${Number(v.price??p.price??0).toLocaleString("en-IN")}</small></button>`).join("")}</div><div class="muted" style="margin-top:6px">${en?"Selected:":"चुना गया:"} <span id="selectedVariantLabel">${esc(variants[0].label||variants[0].name)}</span></div></section>`:""}
  <div class="product-detail-info"><strong>${en?"Product quantity / size":"मात्रा / साइज़"}:</strong> ${esc(quantity)} ${esc(unit)}</div><div class="product-detail-info"><strong>${en?"Available stock":"उपलब्ध स्टॉक"}:</strong> ${stock} ${esc(stockUnit)}</div>
  ${p.sellerPaused?`<div class="msg error">SHOP TEMPORARILY PAUSED</div>`:stock<=0?`<div class="msg error">OUT OF STOCK</div>`:""}${seller?`<div class="product-detail-info"><strong>${en?"Seller":"विक्रेता"}:</strong> ${esc(seller)}</div>`:""}
- <div class="product-detail-info"><strong>${en?"Delivery details":"डिलीवरी जानकारी"}:</strong><div style="margin-top:5px">🚚 ${deliveryDays?`${en?"Estimated delivery by":"अनुमानित डिलीवरी"} ${formatEstimatedDelivery(deliveryDays)} (${deliveryDays} ${en?"days":"दिन"})`:(en?"Delivery estimate will be confirmed after PIN code check.":"डिलीवरी का अनुमान PIN Code जाँचने के बाद मिलेगा।")}</div><div class="muted" style="margin-top:4px">${en?"Delivery availability depends on your PIN code.":"डिलीवरी आपके PIN Code पर निर्भर करेगी।"}</div>${p.returnPolicy?`<div style="margin-top:5px">↩️ ${en?"Return policy":"रिटर्न नीति"}: ${esc(p.returnPolicy)}</div>`:""}</div>
+ <div class="product-detail-info" style="background:#f4f8ff"><strong>${en?"Check delivery by PIN Code":"PIN Code डालकर डिलीवरी देखें"}</strong><div style="display:flex;gap:8px;margin-top:8px"><input id="productDeliveryPin" inputmode="numeric" maxlength="6" placeholder="${en?"Enter 6-digit PIN Code":"6 अंकों का PIN Code"}" value="${esc((getSavedDeliveryAddress()||{}).pin||"")}" oninput="if(this.value.replace(/\\D/g,'').length===6)checkProductDeliveryPin()" style="flex:1;min-width:0;padding:11px;border:1px solid var(--line);border-radius:9px"><button type="button" onclick="checkProductDeliveryPin()" style="padding:10px 14px;border-radius:9px;background:#1765bd;color:#fff;font-weight:700">${en?"Check":"जाँचें"}</button></div><div id="productDeliveryPinResult" class="muted" style="margin-top:7px">${en?"Enter PIN Code to see an estimated delivery date.":"अनुमानित डिलीवरी तारीख देखने के लिए PIN Code डालें।"}</div></div>
+ <div class="product-detail-info"><strong>${en?"Delivery details":"डिलीवरी जानकारी"}:</strong><div style="margin-top:5px">🚚 ${en?"Estimated delivery date will appear after PIN Code entry.":"PIN Code डालने के बाद अनुमानित डिलीवरी तारीख यहाँ दिखेगी।"}</div>${p.returnPolicy?`<div style="margin-top:5px">↩️ ${en?"Return policy":"रिटर्न नीति"}: ${esc(p.returnPolicy)}${String(p.returnPolicy).toLowerCase().includes("3 day")?` · ${en?"3 days from delivered date":"डिलीवर होने की तारीख से 3 दिन"}`:""}</div>`:""}</div>
  <div class="product-detail-info"><strong>${en?"Ratings & Reviews":"रेटिंग और रिव्यू"}</strong><div style="font-size:20px;font-weight:800;margin:5px 0">⭐ ${getAverageRating(p.id)} / 5 <span class="muted" style="font-size:14px;font-weight:400">(${getRatingCount(p.id)} ${en?"ratings":"रेटिंग"})</span></div>
- ${reviews.length?reviews.slice(0,8).map(r=>`<div style="border-top:1px solid var(--line);padding:9px 0"><strong>⭐ ${Number(r.rating||0)} · ${esc(r.userName||"Customer")}</strong><div style="white-space:pre-wrap;margin-top:4px">${esc(r.text||"")}</div><small class="muted">${r.date?new Date(r.date).toLocaleDateString("en-IN"):""}</small></div>`).join(""):`<div class="muted">${en?"No written reviews yet.":"अभी कोई लिखित रिव्यू नहीं है।"}</div>`}
- ${deliveredOrder?`<div style="background:#f4f8ff;border-radius:10px;padding:10px;margin-top:9px"><strong>${en?"Write a review":"अपना रिव्यू लिखें"}</strong><label style="display:block;margin-top:8px">${en?"Rating":"रेटिंग"}</label><select id="productReviewRating" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px"><option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option></select><textarea id="productReviewText" maxlength="1000" rows="3" placeholder="${en?"Share your experience":"अपने अनुभव के बारे में लिखें"}" style="width:100%;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:8px"></textarea><button type="button" onclick="submitProductReview('${esc(p.id)}','${esc(deliveredOrder.id)}')" style="margin-top:8px;padding:10px 14px;border-radius:9px;background:#1765bd;color:#fff;font-weight:700">${en?"Submit Review":"रिव्यू भेजें"}</button></div>`:`<div class="muted" style="margin-top:8px">${en?"Written reviews are available after delivery of this product.":"लिखित रिव्यू इस प्रोडक्ट की डिलीवरी के बाद दे सकती हैं।"}</div>`}</div>
+ ${reviews.length?reviews.slice(0,8).map(r=>`<div style="border-top:1px solid var(--line);padding:9px 0"><strong>⭐ ${Number(r.rating||0)} · ${esc(r.userName||"Customer")}</strong><div style="white-space:pre-wrap;margin-top:4px">${esc(r.text||"")}</div>${Array.isArray(r.photoUrls)&&r.photoUrls.length?`<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px">${r.photoUrls.slice(0,3).map(url=>`<img src="${esc(url)}" alt="Customer review photo" loading="lazy" style="width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">`).join("")}</div>`:""}<small class="muted">${r.date?new Date(r.date).toLocaleDateString("en-IN"):""}</small></div>`).join(""):`<div class="muted">${en?"No written reviews yet.":"अभी कोई लिखित रिव्यू नहीं है।"}</div>`}
+ 
  ${description?`<div class="product-detail-info"><strong>${en?"Description":"विवरण"}:</strong><div class="product-detail-description">${esc(description)}</div></div>`:`<div class="product-detail-info"><strong>${en?"Description":"विवरण"}:</strong> ${en?"No description provided.":"विवरण उपलब्ध नहीं है।"}</div>`}
  <div class="product-detail-actions"><button type="button" data-add-cart="${esc(p.id)}" data-close-details="true" ${stock<=0||p.sellerPaused?"disabled":""}>${cart.some(x=>String(x.id)===String(p.id))?(en?"✓ Added to Cart":"✓ कार्ट में जुड़ गया"):(en?"Add to Cart":"कार्ट में जोड़ें")}</button><button type="button" class="secondary" data-buy-now="${esc(p.id)}" data-close-details="true" ${stock<=0||p.sellerPaused?"disabled":""}>${en?"Buy Now":"अभी खरीदें"}</button></div>`;
  const galleryMain=document.getElementById("productGalleryMain");
  if(galleryMain&&galleryImages.length>1){let touchStartX=0,touchStartY=0;galleryMain.addEventListener("touchstart",ev=>{const t=ev.changedTouches&&ev.changedTouches[0];if(t){touchStartX=t.clientX;touchStartY=t.clientY;}},{passive:true});galleryMain.addEventListener("touchend",ev=>{const t=ev.changedTouches&&ev.changedTouches[0];if(!t)return;const dx=t.clientX-touchStartX,dy=t.clientY-touchStartY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))window.selectProductGalleryImage(window.activeProductGalleryIndex+(dx<0?1:-1));},{passive:true});}
  $("productDetailOverlay").classList.remove("hidden");document.body.style.overflow="hidden";
+}
+function checkProductDeliveryPin(){
+ const input=document.getElementById("productDeliveryPin"),result=document.getElementById("productDeliveryPinResult");
+ if(!input||!result)return;
+ const pin=String(input.value||"").replace(/\\D/g,"").slice(0,6);input.value=pin;
+ const en=mlmVolatileStore.getItem("mlm_language")==="en";
+ if(!/^[0-9]{6}$/.test(pin)){result.textContent=en?"Please enter a valid 6-digit PIN Code.":"कृपया सही 6 अंकों का PIN Code डालें।";result.style.color="#b42318";return;}
+ const p=products.find(x=>String(x.id)===String(window.activeProductVariantProductId));
+ const days=Math.max(1,Number(p&&p.deliveryDays)||5);
+ result.textContent=(en?"Estimated delivery by ":"अनुमानित डिलीवरी: ")+formatEstimatedDelivery(days)+" · "+(en?"Final availability is confirmed at checkout.":"अंतिम उपलब्धता Checkout पर जाँची जाएगी।");
+ result.style.color="#147a45";
 }
 function closeProductDetails(){$("productDetailOverlay").classList.add("hidden");document.body.style.overflow=""}
 
@@ -920,8 +931,8 @@ function addCart(id,variant){
  if(Number(p.stock||0)<=0||p.sellerPaused){showToast(p.sellerPaused?"Seller ने shop temporarily pause की है।":"यह प्रोडक्ट Out of Stock है।");return false;}
  const v=variant||null,variantLabel=v?(v.label||v.name||""):"",price=Number(v&&v.price!=null?v.price:p.price||0);
  const item=cart.find(x=>String(x.id)===key&&String(x.variantLabel||"")===String(variantLabel));
- if(item){item.qty=Number(item.qty||0)+1;item.image=item.image||p.image||"";item.category=item.category||p.category||"Other";item.sellerUid=item.sellerUid||p.sellerUid||"";item.seller=item.seller||p.seller||"";}
- else cart.push({id:String(p.id),name:variantLabel?(p.name+" — "+variantLabel):p.name,variantLabel,price,image:p.image||"",category:p.category||"Other",sellerUid:p.sellerUid||"",seller:p.seller||"",qty:1});
+ if(item){item.qty=Number(item.qty||0)+1;item.image=item.image||p.image||"";item.category=item.category||p.category||"Other";item.sellerUid=item.sellerUid||p.sellerUid||"";item.seller=item.seller||p.seller||"";item.returnPolicy=item.returnPolicy||p.returnPolicy||"";}
+ else cart.push({id:String(p.id),name:variantLabel?(p.name+" — "+variantLabel):p.name,variantLabel,price,image:p.image||"",category:p.category||"Other",sellerUid:p.sellerUid||"",seller:p.seller||"",returnPolicy:p.returnPolicy||"",qty:1});
  save();renderCart();updateAddToCartButtonLabels();return true;
 }
 function buyNow(id,variant){
@@ -929,7 +940,7 @@ function buyNow(id,variant){
  if(!p){showToast("यह प्रोडक्ट अभी उपलब्ध नहीं है।");return;}
  if(Number(p.stock||0)<=0||p.sellerPaused){showToast(p.sellerPaused?"Seller ने shop temporarily pause की है।":"यह प्रोडक्ट Out of Stock है।");return;}
  const v=variant||null,variantLabel=v?(v.label||v.name||""):"";
- cart=[{id:String(p.id),name:variantLabel?(p.name+" — "+variantLabel):p.name,variantLabel,price:Number(v&&v.price!=null?v.price:p.price||0),image:p.image||"",category:p.category||"Other",sellerUid:p.sellerUid||"",seller:p.seller||"",qty:1}];
+ cart=[{id:String(p.id),name:variantLabel?(p.name+" — "+variantLabel):p.name,variantLabel,price:Number(v&&v.price!=null?v.price:p.price||0),image:p.image||"",category:p.category||"Other",sellerUid:p.sellerUid||"",seller:p.seller||"",returnPolicy:p.returnPolicy||"",qty:1}];
  save();renderCart();if(typeof closeProductDetails==="function")closeProductDetails();
  const detailOverlay=document.getElementById("productDetailOverlay");if(detailOverlay)detailOverlay.classList.add("hidden");
  document.body.style.overflow="";showSection("checkout");window.scrollTo({top:0,behavior:"smooth"});
@@ -2001,19 +2012,25 @@ function startProductReviewsListener(){
   }
  },err=>console.warn("Product reviews sync failed:",err&&err.message));
 }
-window.submitProductReview=function(productId,orderId){
- const pid=String(productId),phone=String(activeUserPhone||"").replace(/\D/g,""),order=orders.find(o=>String(o.id)===String(orderId));
- const text=String(document.getElementById("productReviewText")?.value||"").trim(),rating=Number(document.getElementById("productReviewRating")?.value||5);
+window.submitProductReview=async function(productId,orderId,photoInputId,textInputId){
+ const pid=String(productId),phone=String(activeUserPhone||"").replace(/\\D/g,""),order=orders.find(o=>String(o.id)===String(orderId));
+ const text=String(document.getElementById(textInputId||"productReviewText")?.value||"").trim();
  if(!phone){showToast("Review देने के लिए पहले login करें।");return;}
- if(!order||!String(order.status||"").toLowerCase().includes("delivered")||!(order.items||[]).some(i=>String(i.id)===pid)){showToast("Review केवल delivered product के लिए दे सकते हैं।");return;}
+ if(!order||!isOrderDelivered(order)||!(order.items||[]).some(i=>String(i.id)===pid)){showToast("Review केवल delivered product के लिए दे सकते हैं।");return;}
  if(text.length<5){showToast("कृपया कम-से-कम 5 अक्षरों का review लिखें।");return;}
  if(!db){showToast("Review server से connect नहीं है।");return;}
- const profile=load(userKey("mlm_profile"),{}),entry={productId:pid,userPhone:phone,userName:String(profile.name||"Verified Customer").slice(0,60),orderId:String(orderId),rating:Math.max(1,Math.min(5,rating)),text:text.slice(0,1000),date:new Date().toISOString()};
- db.ref("productReviews/"+pid+"/"+phone).set(entry).then(()=>{
-  const i=window.sharedProductReviews.findIndex(r=>String(r.productId)===pid&&String(r.userPhone).replace(/\D/g,"")===phone);
-  if(i>=0)window.sharedProductReviews[i]=entry;else window.sharedProductReviews.push(entry);
-  rateProduct(pid,rating,orderId);openProductDetails(pid);showToast("आपका review सेव हो गया।");
- }).catch(err=>{console.error("Review save failed",err);showToast("Review सेव नहीं हुआ। Firebase Rules में productReviews write permission जाँचें।");});
+ const input=photoInputId?document.getElementById(photoInputId):null,files=Array.from(input&&input.files||[]);
+ if(files.length>3){showToast("अधिकतम 3 फोटो चुनें।");return;}
+ if(files.some(f=>f.size>8*1024*1024)){showToast("हर फोटो 8 MB से छोटी होनी चाहिए।");return;}
+ try{
+  const photoUrls=[];
+  for(const file of files)photoUrls.push(await uploadCustomerReturnPhoto(file));
+  const profile=load(userKey("mlm_profile"),{}),entry={productId:pid,userPhone:phone,userName:String(profile.name||"Verified Customer").slice(0,60),orderId:String(orderId),rating:Math.max(1,Math.min(5,Number(getUserRating(pid)||5))),text:text.slice(0,1000),photoUrls,date:new Date().toISOString()};
+  await db.ref("productReviews/"+pid+"/"+phone).set(entry);
+  const idx=window.sharedProductReviews.findIndex(r=>String(r.productId)===pid&&String(r.userPhone).replace(/\\D/g,"")===phone);
+  if(idx>=0)window.sharedProductReviews[idx]=entry;else window.sharedProductReviews.push(entry);
+  renderMyOrders();showToast("आपका review और फोटो सेव हो गए।");
+ }catch(err){console.error("Review save failed",err);showToast(err&&err.message||"Review सेव नहीं हुआ। Firebase Rules और R2 upload जाँचें।");}
 };
 startProductReviewsListener();
 
@@ -2221,11 +2238,17 @@ function isCashOnDelivery(order){
   return method.includes("cash on delivery")||method==="cod"||method.includes("cod ");
 }
 function getReturnWindow(order){
-  if(!isOrderDelivered(order))return {allowed:false,expiresAt:null,deliveredAt:null};
+  if(!isOrderDelivered(order))return {allowed:false,expiresAt:null,deliveredAt:null,days:0};
   const deliveredAt=getOrderDeliveredTimestamp(order);
-  if(!deliveredAt)return {allowed:false,expiresAt:null,deliveredAt:null};
-  const expiresAt=deliveredAt+(3*24*60*60*1000);
-  return {allowed:Date.now()<=expiresAt,expiresAt,deliveredAt};
+  if(!deliveredAt)return {allowed:false,expiresAt:null,deliveredAt:null,days:0};
+  const itemPolicies=(order.items||[]).map(item=>{
+    const liveProduct=products.find(p=>String(p.id)===String(item.id));
+    return String(item.returnPolicy||(liveProduct&&liveProduct.returnPolicy)||"").toLowerCase();
+  });
+  const days=itemPolicies.some(p=>p.includes("3 day"))?3:itemPolicies.some(p=>p.includes("7 day"))?7:0;
+  if(!days)return {allowed:false,expiresAt:null,deliveredAt,days:0};
+  const expiresAt=deliveredAt+(days*24*60*60*1000);
+  return {allowed:Date.now()<=expiresAt,expiresAt,deliveredAt,days};
 }
 
 function ensureUserReturnModal(){
@@ -2381,7 +2404,7 @@ async function submitUserOrderReturn(event){
   const signedUser=auth&&auth.currentUser;
   if(!signedUser){msg.textContent="Firebase login session नहीं मिला। दोबारा login करें।";return;}
   const win=getReturnWindow(order);
-  if(!win.allowed){msg.textContent="Return की 3 दिन की समय-सीमा समाप्त हो गई है।";return;}
+  if(!win.allowed){msg.textContent="Return की ${returnWindow.days||3} दिन की समय-सीमा समाप्त हो गई है।";return;}
   submit.disabled=true;submit.textContent="Submitting…";msg.style.color="#075fc4";msg.textContent="फोटो अपलोड हो रही है…";
   try{
     const orderSnap=await db.ref("orders/"+activeReturnOrderId).once("value");
@@ -2493,9 +2516,9 @@ function renderMyOrders(){
     const returnWindow=getReturnWindow(o);
     const returnAlreadyFiled=!!returnRequest;
     const returnAction=returnWindow.allowed
-      ?(returnAlreadyFiled?`<div class="notice success" style="margin-top:10px">Return Request: ${esc(returnRequest.status||"Pending")} · ${esc(returnRequest.reason||"")}</div>`:`<button type="button" class="danger" style="width:100%;margin-top:10px;background:#b42318;color:#fff" onclick="requestUserOrderReturn('${esc(o.id)}')">↩ Return Order (3 Days)</button><div class="muted" style="margin-top:5px;font-size:12px">Return की अंतिम समय-सीमा: ${esc(new Date(returnWindow.expiresAt).toLocaleString("en-IN"))}</div>`)
-      :(delivered?`<div class="muted" style="margin-top:10px;font-size:13px">${returnAlreadyFiled?"Return Request: "+esc(returnRequest.status||"Pending"):(returnWindow.deliveredAt?"Return की 3 दिन की समय-सीमा समाप्त हो गई है।":"Delivery date उपलब्ध नहीं है; Return की समय-सीमा की पुष्टि नहीं हो सकी।")}</div>`:"");
-    return `<article class="ordercard"><button type="button" class="secondary" style="width:100%;text-align:left;box-shadow:none" onclick="toggleOrderDetails('${esc(o.id)}')"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>Order #${esc(o.id)}</strong><span class="orderstatus">${esc(customerOrderStatus)}</span></div><div class="muted" style="margin-top:6px">${esc(o.date||o.createdAt||"")} · Total ₹${Number(o.total??o.totalAmount??0).toLocaleString("en-IN")}</div><div class="muted" style="margin-top:5px">Tap to view order details ▾</div></button><div id="orderDetails-${safeId}" class="${expandedOrderDetailIds.has(safeId)?"":"hidden"}" data-order-details-id="${safeId}" style="padding-top:10px">${items}<div class="rowline"><span>Total</span><strong>₹${Number(o.total??o.totalAmount??0).toLocaleString("en-IN")}</strong></div><div class="muted">Payment Method: <strong>${esc(paymentMethod)}</strong> · <strong>${esc(paymentStatus)}</strong></div>${timeline}<button type="button" style="width:100%;margin-top:10px" onclick="downloadUserInvoice('${esc(o.id)}')">⬇ Download Invoice / Bill</button>${canCancel?`<button class="danger" style="width:100%;margin-top:8px" type="button" onclick="cancelUserOrder('${esc(o.id)}')">Cancel Order</button>`:""}${returnAction}${raw.includes("delivered")?`<div class="ratebox"><strong>Rate this product</strong>${(o.items||[]).map(i=>`<div class="rowline"><span>${esc(i.name||i.productName||"Product")}</span><div class="stars">${[1,2,3,4,5].map(n=>`<button class="${getUserRating(i.id)===n?"selected":""}" onclick="rateProduct('${esc(i.id)}',${n},'${esc(o.id)}')" aria-label="${n} stars">${n}★</button>`).join("")}</div></div>`).join("")}</div>`:""}</div></article>`;
+      ?(returnAlreadyFiled?`<div class="notice success" style="margin-top:10px">Return Request: ${esc(returnRequest.status||"Pending")} · ${esc(returnRequest.reason||"")}</div>`:`<button type="button" class="danger" style="width:100%;margin-top:10px;background:#b42318;color:#fff" onclick="requestUserOrderReturn('${esc(o.id)}')">↩ Return Order (${returnWindow.days} Days)</button><div class="muted" style="margin-top:5px;font-size:12px">Return की अंतिम समय-सीमा: ${esc(new Date(returnWindow.expiresAt).toLocaleString("en-IN"))}</div>`)
+      :(delivered?`<div class="muted" style="margin-top:10px;font-size:13px">${returnAlreadyFiled?"Return Request: "+esc(returnRequest.status||"Pending"):(returnWindow.days?(returnWindow.deliveredAt?"Return की ${returnWindow.days} दिन की समय-सीमा समाप्त हो गई है।":"Delivery date उपलब्ध नहीं है; Return की समय-सीमा की पुष्टि नहीं हो सकी।"):"इस Product पर Return Policy उपलब्ध नहीं है।")}</div>`:"");
+    return `<article class="ordercard"><button type="button" class="secondary" style="width:100%;text-align:left;box-shadow:none" onclick="toggleOrderDetails('${esc(o.id)}')"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>Order #${esc(o.id)}</strong><span class="orderstatus">${esc(customerOrderStatus)}</span></div><div class="muted" style="margin-top:6px">${esc(o.date||o.createdAt||"")} · Total ₹${Number(o.total??o.totalAmount??0).toLocaleString("en-IN")}</div><div class="muted" style="margin-top:5px">Tap to view order details ▾</div></button><div id="orderDetails-${safeId}" class="${expandedOrderDetailIds.has(safeId)?"":"hidden"}" data-order-details-id="${safeId}" style="padding-top:10px">${items}<div class="rowline"><span>Total</span><strong>₹${Number(o.total??o.totalAmount??0).toLocaleString("en-IN")}</strong></div><div class="muted">Payment Method: <strong>${esc(paymentMethod)}</strong> · <strong>${esc(paymentStatus)}</strong></div>${timeline}<button type="button" style="width:100%;margin-top:10px" onclick="downloadUserInvoice('${esc(o.id)}')">⬇ Download Invoice / Bill</button>${canCancel?`<button class="danger" style="width:100%;margin-top:8px" type="button" onclick="cancelUserOrder('${esc(o.id)}')">Cancel Order</button>`:""}${returnAction}${raw.includes("delivered")?`<div class="ratebox"><strong>Rate & Review Delivered Products</strong>${(o.items||[]).map((i,idx)=>{const existing=(window.sharedProductReviews||[]).find(r=>String(r.productId)===String(i.id)&&String(r.orderId)===String(o.id)&&String(r.userPhone||"").replace(/\\D/g,"")===String(activeUserPhone||"").replace(/\\D/g,""));const inputId="reviewPhotos-"+String(o.id).replace(/[^a-zA-Z0-9_-]/g,"")+"-"+idx;return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><strong>${esc(i.name||i.productName||"Product")}</strong><div class="stars">${[1,2,3,4,5].map(n=>`<button class="${getUserRating(i.id)===n?"selected":""}" onclick="rateProduct('${esc(i.id)}',${n},'${esc(o.id)}')" aria-label="${n} stars">${n}★</button>`).join("")}</div>${existing?`<div class="muted" style="margin-top:7px">✓ Your review submitted${Array.isArray(existing.photoUrls)&&existing.photoUrls.length?` · ${existing.photoUrls.length} photo(s) shared`:""}</div>`:`<label style="display:block;margin-top:8px">Write your review</label><textarea id="productReviewText-${inputId}" maxlength="1000" rows="3" placeholder="Share your experience" style="width:100%;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:8px"></textarea><label style="display:block;margin-top:8px">Add product photos (up to 3)</label><input id="${inputId}" type="file" accept="image/jpeg,image/png,image/webp" multiple style="width:100%;margin-top:5px"><button type="button" onclick="submitProductReview('${esc(i.id)}','${esc(o.id)}','${inputId}','productReviewText-${inputId}')" style="margin-top:8px;padding:10px 14px;border-radius:9px;background:#1765bd;color:#fff;font-weight:700">Submit Review</button>`}</div>`;}).join("")}</div>`:""}</div></article>`;
   }).join("");
 }
 
