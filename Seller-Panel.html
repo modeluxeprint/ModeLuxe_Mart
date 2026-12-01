@@ -341,7 +341,7 @@ window.mlmVolatileStore = (() => {
 <div class="field"><label for="price">Selling Price (₹) *</label><input id="price" type="number" min="0" step="0.01" required placeholder="0.00"></div>
 <div class="field"><label for="stock">Stock Quantity *</label><input id="stock" type="number" min="0" step="0.01" required value="0"></div>
 <div class="field"><label for="stockUnit">Stock Unit *</label><select id="stockUnit" required><option value="Piece">Piece</option><option value="kg">Kilogram (kg)</option><option value="Gram">Gram</option><option value="Quintal">Quintal</option><option value="Ton">Ton</option><option value="Dozen">Dozen</option><option value="Pack">Pack</option><option value="Box">Box</option><option value="Plate">Plate</option><option value="Bottle">Bottle</option><option value="Litre">Litre</option><option value="ml">ml</option><option value="Set">Set</option><option value="Pair">Pair</option></select></div>
-<div class="field"><label for="imageFile">Product Photo (optional)</label><input id="imageFile" type="file" accept="image/*"><div id="imagePreviewWrap" class="hidden"><img id="imagePreview" alt="Product preview" style="width:100px;height:100px;object-fit:cover;border-radius:10px;margin-top:8px"></div><span class="hint">Image 1.5 MB se chhoti rakhein.</span></div>
+<div class="field full"><label for="imageFile">Product Photos (multiple select kar sakte hain)</label><input id="imageFile" type="file" accept="image/*" multiple><div id="imagePreviewWrap" class="hidden" style="margin-top:10px"><div id="imagePreviewGallery" style="display:flex;flex-wrap:wrap;gap:9px"></div></div><span class="hint">Har photo maximum 8 MB. Ek product ki kai photos select karein. Edit karte waqt bina nayi photo select kiye purani photos bani rahengi; nayi photos select karne par gallery replace hogi.</span></div>
 <div class="field full"><label for="description">Product Description (optional)</label><textarea id="description" rows="3" maxlength="1500" placeholder="Product ki details"></textarea></div>
 <div class="field full"><label><input id="publish" type="checkbox" checked style="width:auto;margin-right:7px">Customer Store par publish karein</label><span class="hint">Uncheck karne par listing active nahi rahegi, agar Firebase Rules write permissions allow karein.</span></div>
 </div>
@@ -1452,9 +1452,27 @@ $("fillTestProductBtn").onclick=()=>{
   window.scrollTo({top:0,behavior:"smooth"});
 };
 
-function resetProductForm(){$("productForm").reset();$("productId").value="";$("quantity").value="1";$("stock").value="0";$("publish").checked=true;$("formTitle").textContent="Naya Product List Karein";$("saveProductBtn").textContent="Save Product";$("imagePreviewWrap").classList.add("hidden");$("productMsg").textContent="";}
-function imageData(file){return new Promise((resolve,reject)=>{if(!file){resolve("");return;}if(!file.type.startsWith("image/")){reject(Error("Photo file valid image nahi hai."));return;}if(file.size>1.5*1024*1024){reject(Error("Photo 1.5 MB se chhoti rakhein."));return;}const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(Error("Photo read nahi ho payi."));reader.readAsDataURL(file);});}
-$("imageFile").addEventListener("change",()=>{const f=$("imageFile").files[0];if(!f){$("imagePreviewWrap").classList.add("hidden");return;}if(f.size>1.5*1024*1024){showMsg("productMsg","Photo 1.5 MB se chhoti rakhein.","error");$("imageFile").value="";return;}$("imagePreview").src=URL.createObjectURL(f);$("imagePreviewWrap").classList.remove("hidden");});
+function renderProductImagePreviews(items){
+ const wrap=$("imagePreviewWrap"),gallery=$("imagePreviewGallery");
+ if(!wrap||!gallery)return;
+ gallery.innerHTML="";
+ (items||[]).filter(Boolean).forEach((src,index)=>{
+  const box=document.createElement("div");box.style.cssText="width:88px;text-align:center";
+  const img=document.createElement("img");img.src=src;img.alt="Product photo "+(index+1);img.style.cssText="width:82px;height:82px;object-fit:cover;border-radius:9px;border:1px solid #dbe3ef";
+  const label=document.createElement("div");label.className="hint";label.textContent=index===0?"Main photo":"Photo "+(index+1);label.style.marginTop="3px";
+  box.append(img,label);gallery.appendChild(box);
+ });
+ wrap.classList.toggle("hidden",!items||!items.length);
+}
+function resetProductForm(){$("productForm").reset();$("productId").value="";$("quantity").value="1";$("stock").value="0";$("publish").checked=true;$("formTitle").textContent="Naya Product List Karein";$("saveProductBtn").textContent="Save Product";renderProductImagePreviews([]);$("productMsg").textContent="";}
+$("imageFile").addEventListener("change",()=>{
+ const files=Array.from($("imageFile").files||[]);
+ if(!files.length){renderProductImagePreviews([]);return;}
+ const invalid=files.find(f=>!f.type.startsWith("image/")||f.size>8*1024*1024);
+ if(invalid){showMsg("productMsg",!invalid.type.startsWith("image/")?"Sirf image files select karein.":"Har photo 8 MB se chhoti rakhein.","error");$("imageFile").value="";renderProductImagePreviews([]);return;}
+ renderProductImagePreviews(files.map(f=>URL.createObjectURL(f)));
+ showMsg("productMsg",files.length+" photos select hui hain. Save Product dabakar upload karein.","success");
+});
 $("productForm").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!currentUser)return showMsg("productMsg","Please log in to your seller account.","error");
@@ -1463,14 +1481,21 @@ $("productForm").addEventListener("submit",async e=>{
  try{
   const id=$("productId").value.trim(),name=$("productName").value.trim(),category=$("category").value,quantity=$("quantity").value.trim(),unit=$("unit").value,price=Number($("price").value),stock=Number($("stock").value),stockUnit=$("stockUnit").value,description=$("description").value.trim(),active=$("publish").checked;
   if(!name||!quantity||!Number.isFinite(price)||price<0||!Number.isFinite(stock)||stock<0)throw Error("Enter the product name, quantity, a valid price and stock.");
-  const file=$("imageFile").files[0],old=id?(myProducts[id]||{}):{};
-  let imageUrl=old.imageUrl||"";
-  if(file){saveStage="uploading product photo";imageUrl=await uploadImageToR2(file);}
+  const files=Array.from($("imageFile").files||[]),old=id?(myProducts[id]||{}):{};
+  let imageUrls=Array.isArray(old.imageUrls)?old.imageUrls.filter(Boolean):(old.imageUrl||old.image?[old.imageUrl||old.image]:[]);
+  if(files.length){
+   imageUrls=[];saveStage="uploading product photos";
+   for(let i=0;i<files.length;i++){
+    showMsg("productMsg","Photo "+(i+1)+"/"+files.length+" upload ho rahi hai…","success");
+    imageUrls.push(await uploadImageToR2(files[i]));
+   }
+  }
+  const imageUrl=imageUrls[0]||"";
   const now=new Date().toISOString();
-  const product={id:id||null,sellerUid:currentUser.uid,seller:sellerProfile.shopName||"Seller",name,category,quantity,unit,price,stock,stockUnit,description,imageUrl,image:imageUrl,active,updatedAt:now,updatedBy:currentUser.uid,createdAt:old.createdAt||now};
+  const product={id:id||null,sellerUid:currentUser.uid,seller:sellerProfile.shopName||"Seller",name,category,quantity,unit,price,stock,stockUnit,description,imageUrl,image:imageUrl,imageUrls,active,updatedAt:now,updatedBy:currentUser.uid,createdAt:old.createdAt||now};
   saveStage="saving product in Firebase";
   const productId=id||db.ref("sellerProducts").push().key;product.id=productId;
-  const publicProduct={id:productId,sellerUid:currentUser.uid,seller:product.seller,name,category,quantity,unit,price,stock,stockUnit,description,imageUrl,image:imageUrl,img:imageUrl,active,sellerPaused:sellerProfile.shopPaused===true,updatedAt:now,createdAt:product.createdAt};
+  const publicProduct={id:productId,sellerUid:currentUser.uid,seller:product.seller,name,category,quantity,unit,price,stock,stockUnit,description,imageUrl,image:imageUrl,img:imageUrl,imageUrls,active,sellerPaused:sellerProfile.shopPaused===true,updatedAt:now,createdAt:product.createdAt};
   const updates={};updates["sellerPrivateProducts/"+currentUser.uid+"/"+productId]=product;updates["sellerProducts/"+productId]=active?publicProduct:null;
   await db.ref().update(updates);
   showMsg("productMsg",id?"Product updated successfully.":"Product saved and published to the customer store.","success");resetProductForm();sellerProductFilter="all";switchTab("mine");
@@ -1479,8 +1504,8 @@ $("productForm").addEventListener("submit",async e=>{
   showMsg("productMsg","Product could not be saved while "+saveStage+": "+detail,"error");
  }finally{btn.disabled=false;}
 });
-window.editProduct=id=>{const p=myProducts[id];if(!p)return;switchTab("add");$("productId").value=id;$("productName").value=p.name||"";$("category").value=p.category||"Grocery";$("quantity").value=p.quantity||"1";$("unit").value=p.unit||"Piece";$("price").value=Number(p.price||0);$("stock").value=Number(p.stock||0);$("stockUnit").value=p.stockUnit||"Piece";$("description").value=p.description||"";$("publish").checked=p.active!==false;$("formTitle").textContent="Product Edit Karein";$("saveProductBtn").textContent="Update Product";if(p.imageUrl){$("imagePreview").src=p.imageUrl;$("imagePreviewWrap").classList.remove("hidden");}else $("imagePreviewWrap").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});};
-window.togglePublish=async id=>{if(!currentUser||!myProducts[id])return;const p=myProducts[id],active=p.active===false;const now=new Date().toISOString();const pub={...p,id,sellerUid:currentUser.uid,seller:sellerProfile.shopName||p.seller||"Seller",active,updatedAt:now};const updates={};updates["sellerPrivateProducts/"+currentUser.uid+"/"+id+"/active"]=active;updates["sellerPrivateProducts/"+currentUser.uid+"/"+id+"/updatedAt"]=now;updates["sellerProducts/"+id]=active?{id,sellerUid:currentUser.uid,seller:pub.seller,name:p.name,category:p.category,quantity:p.quantity,unit:p.unit,price:p.price,stock:p.stock,stockUnit:p.stockUnit,description:p.description,imageUrl:p.imageUrl||"",image:p.imageUrl||"",img:p.imageUrl||"",active,sellerPaused:sellerProfile.shopPaused===true,updatedAt:now,createdAt:p.createdAt||now}:null;try{await db.ref().update(updates);}catch(e){alert("Publish status save nahi hua: "+e.message);}};
+window.editProduct=id=>{const p=myProducts[id];if(!p)return;switchTab("add");$("productId").value=id;$("productName").value=p.name||"";$("category").value=p.category||"Grocery";$("quantity").value=p.quantity||"1";$("unit").value=p.unit||"Piece";$("price").value=Number(p.price||0);$("stock").value=Number(p.stock||0);$("stockUnit").value=p.stockUnit||"Piece";$("description").value=p.description||"";$("publish").checked=p.active!==false;$("formTitle").textContent="Product Edit Karein";$("saveProductBtn").textContent="Update Product";const savedImages=Array.isArray(p.imageUrls)&&p.imageUrls.length?p.imageUrls:[p.imageUrl||p.image||""].filter(Boolean);renderProductImagePreviews(savedImages);window.scrollTo({top:0,behavior:"smooth"});};
+window.togglePublish=async id=>{if(!currentUser||!myProducts[id])return;const p=myProducts[id],active=p.active===false;const now=new Date().toISOString();const pub={...p,id,sellerUid:currentUser.uid,seller:sellerProfile.shopName||p.seller||"Seller",active,updatedAt:now};const updates={};updates["sellerPrivateProducts/"+currentUser.uid+"/"+id+"/active"]=active;updates["sellerPrivateProducts/"+currentUser.uid+"/"+id+"/updatedAt"]=now;updates["sellerProducts/"+id]=active?{id,sellerUid:currentUser.uid,seller:pub.seller,name:p.name,category:p.category,quantity:p.quantity,unit:p.unit,price:p.price,stock:p.stock,stockUnit:p.stockUnit,description:p.description,imageUrl:p.imageUrl||p.image||"",image:p.imageUrl||p.image||"",img:p.imageUrl||p.image||"",imageUrls:Array.isArray(p.imageUrls)&&p.imageUrls.length?p.imageUrls:[p.imageUrl||p.image||""].filter(Boolean),active,sellerPaused:sellerProfile.shopPaused===true,updatedAt:now,createdAt:p.createdAt||now}:null;try{await db.ref().update(updates);}catch(e){alert("Publish status save nahi hua: "+e.message);}};
 window.deleteProduct=async id=>{const p=myProducts[id];if(!currentUser||!p)return;if(!confirm('Kya aap "'+(p.name||"Product")+'" ko apni listing se delete karna chahte hain?'))return;const updates={};updates["sellerPrivateProducts/"+currentUser.uid+"/"+id]=null;updates["sellerProducts/"+id]=null;try{await db.ref().update(updates);}catch(e){alert("Delete nahi hua: "+e.message);}};
 
 // Seller can temporarily pause/resume the whole shop without deleting listings.
