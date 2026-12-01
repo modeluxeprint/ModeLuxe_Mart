@@ -1042,8 +1042,8 @@ $("orderForm").addEventListener("submit",async e=>{
   const message=$("orderMsg");
   if(message)message.innerHTML="";
   closeOrderSuccess();
-  if(submitButton){submitButton.disabled=true;submitButton.textContent=originalButtonText||"Place Order";}
-  // Keep the checkout clean; do not show routine login/order checking text.
+  if(submitButton){submitButton.disabled=true;submitButton.textContent="Please wait…";}
+  if(message)message.innerHTML='<div class="notice">Checking login and order details…</div>';
   try{
     // Wait until Firebase has restored the browser's saved login session.
     if(typeof authReady!=="undefined")await authReady;
@@ -1093,7 +1093,7 @@ $("orderForm").addEventListener("submit",async e=>{
       createdAt:new Date().toISOString(),status:"Order Placed",paymentStatus:$("payment").value==="COD"?"Pending":"Payment Pending"
     };
     if(order.payment==="RAZORPAY"){
-      // Open secure payment without showing a routine progress message.
+      if(message)message.innerHTML='<div class="notice">Secure payment window is opening…</div>';
       await startRazorpayPayment(order);
       return;
     }
@@ -1555,7 +1555,7 @@ function startRazorpayPayment(order){
   if(typeof Razorpay==="undefined"){
     $("orderMsg").innerHTML='<div class="notice error">Razorpay Checkout did not load. Please check your internet connection.</div>';return Promise.resolve();
   }
-  // Keep the checkout clean while the secure payment order is prepared.
+  $("orderMsg").innerHTML='<div class="notice">Preparing secure payment…</div>';
   return fetch(RAZORPAY_CREATE_ORDER_URL,{
     method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({amount:Math.round(Number(order.total)*100),currency:"INR",receipt:"mlm_"+order.id})
@@ -2339,11 +2339,7 @@ function renderMyOrders(){
     const stages=[{key:"placed",label:"Order Placed",match:["order placed","order received","placed"]},{key:"processing",label:"Seller Processing",match:["processing","accepted","confirmed","packed"]},{key:"shipped",label:"Shipped",match:["shipped","in transit","dispatched"]},{key:"picked",label:"Picked by Courier Partner",match:["picked up by courier partner","picked by courier partner","picked up by delivery partner","picked up","pickup","picked","delivery partner picked","collected by delivery partner"]},{key:"out",label:"Out for Delivery",match:["out for delivery"]},{key:"delivered",label:"Delivered",match:["delivered"]}];
     let current=0;stages.forEach((st,i)=>{if(st.match.some(m=>raw.includes(m)))current=Math.max(current,i)});if(raw.includes("cancel"))current=-1;
     const returnRequest=o.returnRequest||null;
-    const returnStatus=String(returnRequest&&(returnRequest.status||returnRequest.refundStatus)||"").trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," ");
-    // Keep original delivery history, but show the final refund status on the customer order card.
-    const refundCompleted=returnStatus.includes("refund completed") || returnStatus === "refunded";
-    const isReturnRejected=!refundCompleted && (returnStatus.includes("reject") || returnStatus === "rejected");
-    const customerOrderStatus=refundCompleted?"Refund Completed":(o.status||"Order Placed");
+    const returnStatus=String(returnRequest&&returnRequest.status||"").trim().toLowerCase();
     const returnFlow=!!returnRequest;
     const returnStages=[
       {key:"requested",label:"Return Request Submitted",aliases:["pending","requested","return requested","return request submitted"],time:returnRequest&&returnRequest.requestedAt},
@@ -2352,8 +2348,8 @@ function renderMyOrders(){
       {key:"picked",label:"Product Picked Up",aliases:["picked up","picked_up","collected"],time:returnRequest&&(returnRequest.pickedUpAt||returnRequest.collectedAt)},
       {key:"received",label:"Product Received",aliases:["received","product received","warehouse received"],time:returnRequest&&(returnRequest.receivedAt||returnRequest.warehouseReceivedAt)},
       {key:"refund",label:"Refund Initiated",aliases:["refund initiated","refund_initiated","refund processing","processing refund"],time:returnRequest&&(returnRequest.refundInitiatedAt||returnRequest.refundAt)},
-      {key:"refunded",label:"Refund Completed",aliases:["refunded","refund completed","refund_completed","completed"],time:returnRequest&&(returnRequest.refundCompletedAt||returnRequest.refundedAt||returnRequest.completedAt)},
-      {key:"rejected",label:"Return Request Rejected",aliases:["rejected","return rejected"],time:returnRequest&&returnRequest.rejectedAt}
+      {key:"refunded",label:"Refund Completed",aliases:["refunded","refund completed","completed"],time:returnRequest&&(returnRequest.refundedAt||returnRequest.completedAt)},
+      {key:"rejected",label:"Return Request Rejected",aliases:["rejected","return rejected"],time:returnRequest&&(returnRequest.rejectedAt||returnRequest.adminUpdatedAt)}
     ];
     let returnCurrent=-1;
     returnStages.forEach((st,i)=>{
@@ -2361,17 +2357,15 @@ function renderMyOrders(){
     });
     if(returnStatus==="approved")returnCurrent=Math.max(returnCurrent,1);
     if(returnStatus.includes("refund"))returnCurrent=Math.max(returnCurrent,returnStatus.includes("complete")||returnStatus.includes("refunded")?6:5);
-    if(isReturnRejected)returnCurrent=returnStages.findIndex(st=>st.key==="rejected");
-    // Rejected is an alternative final outcome, never a pending step after refund completion.
-    const visibleReturnStages=returnStages.filter(st=>st.key!=="rejected" || isReturnRejected);
+    if(returnStatus==="rejected")returnCurrent=returnStages.findIndex(st=>st.key==="rejected");
     const baseTimeline=raw.includes("cancel")
       ?`<div class="track-step current"><span class="track-dot"></span><div><strong>Order Cancelled</strong><div class="muted">${esc(o.updatedAt||o.date||"")}</div></div></div>`
       :stages.map((st,i)=>`<div class="track-step ${i<current?"done":i===current?"current":"pending"}"><span class="track-dot"></span><div><strong>${st.label}</strong>${i===0?`<div class="muted">${esc(o.date||"")}</div>`:i===current?`<div class="muted">Current status</div>`:""}</div></div>`).join("");
-    const returnTimeline=returnFlow?`<div class="tracking" style="margin-top:12px"><h3>Return & Refund Tracking</h3><div class="track-step done"><span class="track-dot"></span><div><strong>Order Placed</strong><div class="muted">${esc(o.date||"")}</div></div></div><div class="track-step done"><span class="track-dot"></span><div><strong>Delivered</strong><div class="muted">${esc(returnRequest.deliveredAt||"")}</div></div></div>${visibleReturnStages.map((st,i)=>{const done=i<returnCurrent,active=i===returnCurrent;const stamp=(done||active)&&st.time?new Date(st.time).toLocaleString("en-IN"):(active?"Current status":"");return `<div class="track-step ${done?"done":active?"current":"pending"}"><span class="track-dot"></span><div><strong>${st.label}</strong>${stamp?`<div class="muted">${esc(stamp)}</div>`:""}</div></div>`}).join("")}${isReturnRejected?`<div class="notice error" style="margin-top:8px">Return Request Rejected · ${esc(returnRequest.rejectionReason||returnRequest.adminNote||"")}</div>`:""}</div>`:"";
+    const returnTimeline=returnFlow?`<div class="tracking" style="margin-top:12px"><h3>Return & Refund Tracking</h3><div class="track-step done"><span class="track-dot"></span><div><strong>Order Placed</strong><div class="muted">${esc(o.date||"")}</div></div></div><div class="track-step done"><span class="track-dot"></span><div><strong>Delivered</strong><div class="muted">${esc(returnRequest.deliveredAt||"")}</div></div></div>${returnStages.map((st,i)=>{const done=i<returnCurrent,active=i===returnCurrent;const stamp=st.time?new Date(st.time).toLocaleString("en-IN"):(active?"Current status":"");return `<div class="track-step ${done?"done":active?"current":"pending"}"><span class="track-dot"></span><div><strong>${st.label}</strong>${stamp?`<div class="muted">${esc(stamp)}</div>`:""}</div></div>`}).join("")}${returnStatus==="rejected"?`<div class="notice error" style="margin-top:8px">Return Request Rejected · ${esc(returnRequest.rejectionReason||returnRequest.adminNote||"")}</div>`:""}</div>`:"";
     // Show one timeline only: before a return request, show normal order tracking.
     // Once a return request exists, replace it with the return/refund journey.
     const timeline=returnFlow
-      ?`<div class="tracking"><div class="tracking-address"><strong>Delivery Address</strong><div>${esc(o.address||"Address not provided")}</div><div>PIN Code: ${esc(o.pin||"—")}</div></div><h3>Return & Refund Tracking</h3><div class="track-step done"><span class="track-dot"></span><div><strong>Order Placed</strong><div class="muted">${esc(o.date||"")}</div></div></div><div class="track-step done"><span class="track-dot"></span><div><strong>Delivered</strong><div class="muted">${esc(returnRequest.deliveredAt||"")}</div></div></div>${visibleReturnStages.map((st,i)=>{const done=i<returnCurrent,active=i===returnCurrent;const stamp=(done||active)&&st.time?new Date(st.time).toLocaleString("en-IN"):(active?"Current status":"");return `<div class="track-step ${done?"done":active?"current":"pending"}"><span class="track-dot"></span><div><strong>${st.label}</strong>${stamp?`<div class="muted">${esc(stamp)}</div>`:""}</div></div>`}).join("")}${isReturnRejected?`<div class="notice error" style="margin-top:8px">Return Request Rejected · ${esc(returnRequest.rejectionReason||returnRequest.adminNote||"")}</div>`:""}</div>`
+      ?`<div class="tracking"><div class="tracking-address"><strong>Delivery Address</strong><div>${esc(o.address||"Address not provided")}</div><div>PIN Code: ${esc(o.pin||"—")}</div></div><h3>Return & Refund Tracking</h3><div class="track-step done"><span class="track-dot"></span><div><strong>Order Placed</strong><div class="muted">${esc(o.date||"")}</div></div></div><div class="track-step done"><span class="track-dot"></span><div><strong>Delivered</strong><div class="muted">${esc(returnRequest.deliveredAt||"")}</div></div></div>${returnStages.map((st,i)=>{const done=i<returnCurrent,active=i===returnCurrent;const stamp=st.time?new Date(st.time).toLocaleString("en-IN"):(active?"Current status":"");return `<div class="track-step ${done?"done":active?"current":"pending"}"><span class="track-dot"></span><div><strong>${st.label}</strong>${stamp?`<div class="muted">${esc(stamp)}</div>`:""}</div></div>`}).join("")}${returnStatus==="rejected"?`<div class="notice error" style="margin-top:8px">Return Request Rejected · ${esc(returnRequest.rejectionReason||returnRequest.adminNote||"")}</div>`:""}</div>`
       :`<div class="tracking"><h3>Order Tracking</h3><div class="tracking-address"><strong>Delivery Address</strong><div>${esc(o.address||"Address not provided")}</div><div>PIN Code: ${esc(o.pin||"—")}</div></div>${baseTimeline}</div>`;
     const canCancel=!(["cancelled","canceled","delivered","shipped","in transit","dispatched","out for delivery","picked up by delivery partner"].some(x=>raw.includes(x)));
     const paymentMethod=o.payment||o.paymentMethod||o.paymentMode||o.paymentType||"Not available";
@@ -2382,7 +2376,7 @@ function renderMyOrders(){
     const returnAction=returnWindow.allowed
       ?(returnAlreadyFiled?`<div class="notice success" style="margin-top:10px">Return Request: ${esc(returnRequest.status||"Pending")} · ${esc(returnRequest.reason||"")}</div>`:`<button type="button" class="danger" style="width:100%;margin-top:10px;background:#b42318;color:#fff" onclick="requestUserOrderReturn('${esc(o.id)}')">↩ Return Order (3 Days)</button><div class="muted" style="margin-top:5px;font-size:12px">Return की अंतिम समय-सीमा: ${esc(new Date(returnWindow.expiresAt).toLocaleString("en-IN"))}</div>`)
       :(delivered?`<div class="muted" style="margin-top:10px;font-size:13px">${returnAlreadyFiled?"Return Request: "+esc(returnRequest.status||"Pending"):(returnWindow.deliveredAt?"Return की 3 दिन की समय-सीमा समाप्त हो गई है।":"Delivery date उपलब्ध नहीं है; Return की समय-सीमा की पुष्टि नहीं हो सकी।")}</div>`:"");
-    return `<article class="ordercard"><button type="button" class="secondary" style="width:100%;text-align:left;box-shadow:none" onclick="toggleOrderDetails('${esc(o.id)}')"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>Order #${esc(o.id)}</strong><span class="orderstatus">${esc(customerOrderStatus)}</span></div><div class="muted" style="margin-top:6px">${esc(o.date||o.createdAt||"")} · Total ₹${Number(o.total??o.totalAmount??0).toLocaleString("en-IN")}</div><div class="muted" style="margin-top:5px">Tap to view order details ▾</div></button><div id="orderDetails-${safeId}" class="${expandedOrderDetailIds.has(safeId)?"":"hidden"}" data-order-details-id="${safeId}" style="padding-top:10px">${items}<div class="rowline"><span>Total</span><strong>₹${Number(o.total??o.totalAmount??0).toLocaleString("en-IN")}</strong></div><div class="muted">Payment Method: <strong>${esc(paymentMethod)}</strong> · <strong>${esc(paymentStatus)}</strong></div>${timeline}<button type="button" style="width:100%;margin-top:10px" onclick="downloadUserInvoice('${esc(o.id)}')">⬇ Download Invoice / Bill</button>${canCancel?`<button class="danger" style="width:100%;margin-top:8px" type="button" onclick="cancelUserOrder('${esc(o.id)}')">Cancel Order</button>`:""}${returnAction}${raw.includes("delivered")?`<div class="ratebox"><strong>Rate this product</strong>${(o.items||[]).map(i=>`<div class="rowline"><span>${esc(i.name||i.productName||"Product")}</span><div class="stars">${[1,2,3,4,5].map(n=>`<button class="${getUserRating(i.id)===n?"selected":""}" onclick="rateProduct('${esc(i.id)}',${n},'${esc(o.id)}')" aria-label="${n} stars">${n}★</button>`).join("")}</div></div>`).join("")}</div>`:""}</div></article>`;
+    return `<article class="ordercard"><button type="button" class="secondary" style="width:100%;text-align:left;box-shadow:none" onclick="toggleOrderDetails('${esc(o.id)}')"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>Order #${esc(o.id)}</strong><span class="orderstatus">${esc(o.status||"Order Placed")}</span></div><div class="muted" style="margin-top:6px">${esc(o.date||o.createdAt||"")} · Total ₹${Number(o.total??o.totalAmount??0).toLocaleString("en-IN")}</div><div class="muted" style="margin-top:5px">Tap to view order details ▾</div></button><div id="orderDetails-${safeId}" class="${expandedOrderDetailIds.has(safeId)?"":"hidden"}" data-order-details-id="${safeId}" style="padding-top:10px">${items}<div class="rowline"><span>Total</span><strong>₹${Number(o.total??o.totalAmount??0).toLocaleString("en-IN")}</strong></div><div class="muted">Payment Method: <strong>${esc(paymentMethod)}</strong> · <strong>${esc(paymentStatus)}</strong></div>${timeline}<button type="button" style="width:100%;margin-top:10px" onclick="downloadUserInvoice('${esc(o.id)}')">⬇ Download Invoice / Bill</button>${canCancel?`<button class="danger" style="width:100%;margin-top:8px" type="button" onclick="cancelUserOrder('${esc(o.id)}')">Cancel Order</button>`:""}${returnAction}${raw.includes("delivered")?`<div class="ratebox"><strong>Rate this product</strong>${(o.items||[]).map(i=>`<div class="rowline"><span>${esc(i.name||i.productName||"Product")}</span><div class="stars">${[1,2,3,4,5].map(n=>`<button class="${getUserRating(i.id)===n?"selected":""}" onclick="rateProduct('${esc(i.id)}',${n},'${esc(o.id)}')" aria-label="${n} stars">${n}★</button>`).join("")}</div></div>`).join("")}</div>`:""}</div></article>`;
   }).join("");
 }
 
