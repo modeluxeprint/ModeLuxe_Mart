@@ -983,6 +983,8 @@ function showSection(s){
   const sections=["store","cart","checkout","account","profile","myorders","about","contact"];
   sections.forEach(x=>$(x+"Section")?.classList.toggle("hidden",x!==s));
   const onStore=s==="store";
+  // Show the service-area announcement only on the Home/store page.
+  $("modeluxeServiceAreaBanner")?.classList.toggle("hidden",!onStore);
   $("storeSection").classList.toggle("hidden",!onStore);
   $("categories").classList.toggle("hidden",!onStore);
   document.querySelector(".hero")?.classList.toggle("hidden",!onStore);
