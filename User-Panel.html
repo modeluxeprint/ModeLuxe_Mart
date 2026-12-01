@@ -836,30 +836,46 @@ window.selectProductGalleryImage=function(index){
  const counter=document.getElementById("productGalleryCounter");
  if(counter)counter.textContent=(next+1)+" / "+urls.length+" · Swipe karein ya photo select karein";
 };
+window.activeProductVariant=null;
+window.activeProductVariantProductId="";
+window.selectProductVariant=function(index){
+ const p=products.find(x=>String(x.id)===String(window.activeProductVariantProductId));
+ const variants=Array.isArray(p&&p.variants)?p.variants:[];
+ if(!variants.length)return;
+ const next=Math.max(0,Math.min(variants.length-1,Number(index)||0)),v=variants[next];
+ window.activeProductVariant=v;
+ const price=document.getElementById("productDetailPrice");if(price)price.textContent="₹"+Number(v.price??p.price??0).toLocaleString("en-IN");
+ document.querySelectorAll(".product-variant-choice").forEach((b,i)=>{b.style.border=i===next?"2px solid #1765bd":"1px solid #d5dce8";b.style.background=i===next?"#eaf3ff":"#fff";});
+ const label=document.getElementById("selectedVariantLabel");if(label)label.textContent=v.label||v.name||"";
+};
+window.getSelectedProductVariant=function(id){const overlay=document.getElementById("productDetailOverlay");if(!overlay||overlay.classList.contains("hidden"))return null;return String(window.activeProductVariantProductId)===String(id)?(window.activeProductVariant||null):null;};
+function formatEstimatedDelivery(days){const d=new Date();d.setDate(d.getDate()+Math.max(1,Number(days)||5));return d.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});}
+function getProductReviews(id){return (window.sharedProductReviews||[]).filter(r=>String(r.productId)===String(id)).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));}
 function openProductDetails(id){
  const p=products.find(x=>String(x.id)===String(id));if(!p)return;
  const en=mlmVolatileStore.getItem("mlm_language")==="en";
- const galleryImages=(Array.isArray(p.images)&&p.images.length?p.images:[p.image||""]).filter(Boolean);const image=galleryImages[0]||p.image||"";const quantity=p.quantity||p.weight||"1";const unit=p.unit||"Piece";const stock=Number(p.stock||0);const stockUnit=p.stockUnit||unit;
- const size=p.size||p.sizes||p.variant||p.variants||p.productSize||"";
- const description=p.description||p.details||p.productDescription||"";
- const seller=p.seller||p.sellerName||"";
+ const galleryImages=(Array.isArray(p.images)&&p.images.length?p.images:(Array.isArray(p.imageUrls)&&p.imageUrls.length?p.imageUrls:[p.imageUrl||p.image||""])).filter(Boolean);
+ const image=galleryImages[0]||p.image||"",quantity=p.quantity||p.weight||"1",unit=p.unit||"Piece",stock=Number(p.stock||0),stockUnit=p.stockUnit||unit;
+ const variants=Array.isArray(p.variants)?p.variants.filter(v=>v&&String(v.label||v.name||"").trim()):[];
+ const description=p.description||p.details||p.productDescription||"",seller=p.seller||p.sellerName||"",reviews=getProductReviews(p.id),deliveryDays=Number(p.deliveryDays||0);
+ const deliveredOrder=orders.find(o=>String(o.status||"").toLowerCase().includes("delivered")&&(o.items||[]).some(i=>String(i.id)===String(p.id)));
  const content=$("productDetailContent");
- window.activeProductGalleryImages=galleryImages;window.activeProductGalleryIndex=0;content.innerHTML=`${image?`<div class="product-detail-gallery"><img id="productGalleryMain" class="product-detail-image" src="${esc(image)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.style.display='none'"><div class="product-gallery-thumbs">${galleryImages.length>1?galleryImages.map((src,i)=>`<button type="button" class="product-gallery-thumb" aria-label="Photo ${i+1}" onclick="selectProductGalleryImage(${i})" style="border:${i===0?'2px solid #1765bd':'1px solid #d5dce8'}"><img src="${esc(src)}" alt="Photo ${i+1}" loading="lazy"></button>`).join(""):""}</div>${galleryImages.length>1?`<div class="product-gallery-counter" id="productGalleryCounter">1 / ${galleryImages.length} · Swipe karein ya photo select karein</div>`:""}</div>`:`<div class="image-fallback" style="height:180px">📦 Photo not available</div>`}<div class="product-detail-title" id="productDetailName">${esc(p.name)}</div><div class="muted">${esc(p.category||"Other")}</div><div class="product-detail-price">₹${Number(p.price||0).toLocaleString("en-IN")}</div><div class="muted" id="productDeliveryChargeNotice" style="margin:0 0 8px;color:var(--muted)">${en?`Delivery charges: ₹${Number(deliverySettings.charge??49).toLocaleString("en-IN")} on purchases below ₹${Number(deliverySettings.freeAbove??199).toLocaleString("en-IN")}.`:`₹${Number(deliverySettings.freeAbove??199).toLocaleString("en-IN")} से कम की खरीदारी पर ₹${Number(deliverySettings.charge??49).toLocaleString("en-IN")} डिलीवरी चार्ज।`}</div><div class="product-detail-info"><strong>${en?"Product quantity / size":"मात्रा / साइज़"}:</strong> ${esc(quantity)} ${esc(unit)}${size?` · ${en?"Size":"साइज़"}: ${esc(Array.isArray(size)?size.join(", "):size)}`:""}</div><div class="product-detail-info"><strong>${en?"Available stock":"उपलब्ध स्टॉक"}:</strong> ${stock} ${esc(stockUnit)}</div>${p.sellerPaused?`<div class="msg error">SHOP TEMPORARILY PAUSED</div>`:stock<=0?`<div class="msg error">OUT OF STOCK</div>`:""}${seller?`<div class="product-detail-info"><strong>${en?"Seller":"विक्रेता"}:</strong> ${esc(seller)}</div>`:""}<div class="product-detail-info"><strong>${en?"Rating":"रेटिंग"}:</strong> ⭐ ${getAverageRating(p.id)} (${getRatingCount(p.id)} ${en?"ratings":"रेटिंग"})</div>${description?`<div class="product-detail-info"><strong>${en?"Description":"विवरण"}:</strong><div class="product-detail-description">${esc(description)}</div></div>`:`<div class="product-detail-info"><strong>${en?"Description":"विवरण"}:</strong> ${en?"No description provided.":"विवरण उपलब्ध नहीं है।"}</div>`}<div class="product-detail-actions"><button type="button" data-add-cart="${esc(p.id)}" data-close-details="true" ${stock<=0||p.sellerPaused?"disabled":""}>${cart.some(x=>String(x.id)===String(p.id))?(en?"✓ Added to Cart":"✓ कार्ट में जुड़ गया"):(en?"Add to Cart":"कार्ट में जोड़ें")}</button><button type="button" class="secondary" data-buy-now="${esc(p.id)}" data-close-details="true" ${stock<=0||p.sellerPaused?"disabled":""}>${en?"Buy Now":"अभी खरीदें"}</button></div>`;
+ window.activeProductGalleryImages=galleryImages;window.activeProductGalleryIndex=0;window.activeProductVariantProductId=String(p.id);window.activeProductVariant=variants.length?variants[0]:null;
+ content.innerHTML=`${image?`<div class="product-detail-gallery"><img id="productGalleryMain" class="product-detail-image" src="${esc(image)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.style.display='none'"><div class="product-gallery-thumbs">${galleryImages.length>1?galleryImages.map((src,i)=>`<button type="button" class="product-gallery-thumb" aria-label="Photo ${i+1}" onclick="selectProductGalleryImage(${i})" style="border:${i===0?'2px solid #1765bd':'1px solid #d5dce8'}"><img src="${esc(src)}" alt="Photo ${i+1}" loading="lazy"></button>`).join(""):""}</div>${galleryImages.length>1?`<div class="product-gallery-counter" id="productGalleryCounter">1 / ${galleryImages.length} · Swipe karein ya photo select karein</div>`:""}</div>`:`<div class="image-fallback" style="height:180px">📦 Photo not available</div>`}
+ <div class="product-detail-title" id="productDetailName">${esc(p.name)}</div>${p.brand?`<div class="muted" style="font-weight:700">${esc(p.brand)}</div>`:""}<div class="muted">${esc(p.category||"Other")}</div>
+ <div class="product-detail-price" id="productDetailPrice">₹${Number(variants.length?(variants[0].price??p.price):p.price||0).toLocaleString("en-IN")}</div>
+ <div class="muted" id="productDeliveryChargeNotice" style="margin:0 0 8px;color:var(--muted)">${en?`Delivery charges: ₹${Number(deliverySettings.charge??49).toLocaleString("en-IN")} on purchases below ₹${Number(deliverySettings.freeAbove??199).toLocaleString("en-IN")}.`:`₹${Number(deliverySettings.freeAbove??199).toLocaleString("en-IN")} से कम की खरीदारी पर ₹${Number(deliverySettings.charge??49).toLocaleString("en-IN")} डिलीवरी चार्ज।`}</div>
+ ${variants.length?`<section class="product-detail-info"><strong>${en?"Select Variant":"Variant चुनें"}</strong><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">${variants.map((v,i)=>`<button type="button" class="product-variant-choice" onclick="selectProductVariant(${i})" style="border:${i===0?'2px solid #1765bd':'1px solid #d5dce8'};border-radius:10px;background:${i===0?'#eaf3ff':'#fff'};padding:10px 12px;font-weight:700">${esc(v.label||v.name)}<br><small>₹${Number(v.price??p.price??0).toLocaleString("en-IN")}</small></button>`).join("")}</div><div class="muted" style="margin-top:6px">${en?"Selected:":"चुना गया:"} <span id="selectedVariantLabel">${esc(variants[0].label||variants[0].name)}</span></div></section>`:""}
+ <div class="product-detail-info"><strong>${en?"Product quantity / size":"मात्रा / साइज़"}:</strong> ${esc(quantity)} ${esc(unit)}</div><div class="product-detail-info"><strong>${en?"Available stock":"उपलब्ध स्टॉक"}:</strong> ${stock} ${esc(stockUnit)}</div>
+ ${p.sellerPaused?`<div class="msg error">SHOP TEMPORARILY PAUSED</div>`:stock<=0?`<div class="msg error">OUT OF STOCK</div>`:""}${seller?`<div class="product-detail-info"><strong>${en?"Seller":"विक्रेता"}:</strong> ${esc(seller)}</div>`:""}
+ <div class="product-detail-info"><strong>${en?"Delivery details":"डिलीवरी जानकारी"}:</strong><div style="margin-top:5px">🚚 ${deliveryDays?`${en?"Estimated delivery by":"अनुमानित डिलीवरी"} ${formatEstimatedDelivery(deliveryDays)} (${deliveryDays} ${en?"days":"दिन"})`:(en?"Delivery estimate will be confirmed after PIN code check.":"डिलीवरी का अनुमान PIN Code जाँचने के बाद मिलेगा।")}</div><div class="muted" style="margin-top:4px">${en?"Delivery availability depends on your PIN code.":"डिलीवरी आपके PIN Code पर निर्भर करेगी।"}</div>${p.returnPolicy?`<div style="margin-top:5px">↩️ ${en?"Return policy":"रिटर्न नीति"}: ${esc(p.returnPolicy)}</div>`:""}</div>
+ <div class="product-detail-info"><strong>${en?"Ratings & Reviews":"रेटिंग और रिव्यू"}</strong><div style="font-size:20px;font-weight:800;margin:5px 0">⭐ ${getAverageRating(p.id)} / 5 <span class="muted" style="font-size:14px;font-weight:400">(${getRatingCount(p.id)} ${en?"ratings":"रेटिंग"})</span></div>
+ ${reviews.length?reviews.slice(0,8).map(r=>`<div style="border-top:1px solid var(--line);padding:9px 0"><strong>⭐ ${Number(r.rating||0)} · ${esc(r.userName||"Customer")}</strong><div style="white-space:pre-wrap;margin-top:4px">${esc(r.text||"")}</div><small class="muted">${r.date?new Date(r.date).toLocaleDateString("en-IN"):""}</small></div>`).join(""):`<div class="muted">${en?"No written reviews yet.":"अभी कोई लिखित रिव्यू नहीं है।"}</div>`}
+ ${deliveredOrder?`<div style="background:#f4f8ff;border-radius:10px;padding:10px;margin-top:9px"><strong>${en?"Write a review":"अपना रिव्यू लिखें"}</strong><label style="display:block;margin-top:8px">${en?"Rating":"रेटिंग"}</label><select id="productReviewRating" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px"><option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option></select><textarea id="productReviewText" maxlength="1000" rows="3" placeholder="${en?"Share your experience":"अपने अनुभव के बारे में लिखें"}" style="width:100%;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:8px"></textarea><button type="button" onclick="submitProductReview('${esc(p.id)}','${esc(deliveredOrder.id)}')" style="margin-top:8px;padding:10px 14px;border-radius:9px;background:#1765bd;color:#fff;font-weight:700">${en?"Submit Review":"रिव्यू भेजें"}</button></div>`:`<div class="muted" style="margin-top:8px">${en?"Written reviews are available after delivery of this product.":"लिखित रिव्यू इस प्रोडक्ट की डिलीवरी के बाद दे सकती हैं।"}</div>`}</div>
+ ${description?`<div class="product-detail-info"><strong>${en?"Description":"विवरण"}:</strong><div class="product-detail-description">${esc(description)}</div></div>`:`<div class="product-detail-info"><strong>${en?"Description":"विवरण"}:</strong> ${en?"No description provided.":"विवरण उपलब्ध नहीं है।"}</div>`}
+ <div class="product-detail-actions"><button type="button" data-add-cart="${esc(p.id)}" data-close-details="true" ${stock<=0||p.sellerPaused?"disabled":""}>${cart.some(x=>String(x.id)===String(p.id))?(en?"✓ Added to Cart":"✓ कार्ट में जुड़ गया"):(en?"Add to Cart":"कार्ट में जोड़ें")}</button><button type="button" class="secondary" data-buy-now="${esc(p.id)}" data-close-details="true" ${stock<=0||p.sellerPaused?"disabled":""}>${en?"Buy Now":"अभी खरीदें"}</button></div>`;
  const galleryMain=document.getElementById("productGalleryMain");
- if(galleryMain&&galleryImages.length>1){
-  let touchStartX=0,touchStartY=0;
-  galleryMain.addEventListener("touchstart",ev=>{
-   const t=ev.changedTouches&&ev.changedTouches[0];
-   if(t){touchStartX=t.clientX;touchStartY=t.clientY;}
-  },{passive:true});
-  galleryMain.addEventListener("touchend",ev=>{
-   const t=ev.changedTouches&&ev.changedTouches[0];if(!t)return;
-   const dx=t.clientX-touchStartX,dy=t.clientY-touchStartY;
-   if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){
-    window.selectProductGalleryImage(window.activeProductGalleryIndex+(dx<0?1:-1));
-   }
-  },{passive:true});
- }
+ if(galleryMain&&galleryImages.length>1){let touchStartX=0,touchStartY=0;galleryMain.addEventListener("touchstart",ev=>{const t=ev.changedTouches&&ev.changedTouches[0];if(t){touchStartX=t.clientX;touchStartY=t.clientY;}},{passive:true});galleryMain.addEventListener("touchend",ev=>{const t=ev.changedTouches&&ev.changedTouches[0];if(!t)return;const dx=t.clientX-touchStartX,dy=t.clientY-touchStartY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))window.selectProductGalleryImage(window.activeProductGalleryIndex+(dx<0?1:-1));},{passive:true});}
  $("productDetailOverlay").classList.remove("hidden");document.body.style.overflow="hidden";
 }
 function closeProductDetails(){$("productDetailOverlay").classList.add("hidden");document.body.style.overflow=""}
@@ -898,44 +914,25 @@ function newDeliveryAddress(){
 function rememberDeliveryAddress(order){
   if(!activeUserPhone)return;mlmVolatileStore.setItem(userKey("mlm_saved_delivery_address"),JSON.stringify({name:order.name,phone:order.phone,address:order.address,pin:order.pin,latitude:order.latitude||"",longitude:order.longitude||""}));
 }
-function addCart(id){
-  const key=String(id);
-  const p=products.find(x=>String(x.id)===key);
-  if(!p){showToast("यह प्रोडक्ट अभी उपलब्ध नहीं है।");return false;}
-  if(Number(p.stock||0)<=0||p.sellerPaused){showToast(p.sellerPaused?"Seller ने shop temporarily pause की है।":"यह प्रोडक्ट Out of Stock है।");return false;}
-  const item=cart.find(x=>String(x.id)===key);
-  if(item){item.qty=Number(item.qty||0)+1;item.image=item.image||p.image||"";item.category=item.category||p.category||"Other";item.sellerUid=item.sellerUid||p.sellerUid||"";item.seller=item.seller||p.seller||"";}
-  else cart.push({id:String(p.id),name:p.name,price:Number(p.price||0),image:p.image||"",category:p.category||"Other",sellerUid:p.sellerUid||"",seller:p.seller||"",qty:1});
-  save();renderCart();
-  updateAddToCartButtonLabels();
-  return true;
+function addCart(id,variant){
+ const key=String(id),p=products.find(x=>String(x.id)===key);
+ if(!p){showToast("यह प्रोडक्ट अभी उपलब्ध नहीं है।");return false;}
+ if(Number(p.stock||0)<=0||p.sellerPaused){showToast(p.sellerPaused?"Seller ने shop temporarily pause की है।":"यह प्रोडक्ट Out of Stock है।");return false;}
+ const v=variant||null,variantLabel=v?(v.label||v.name||""):"",price=Number(v&&v.price!=null?v.price:p.price||0);
+ const item=cart.find(x=>String(x.id)===key&&String(x.variantLabel||"")===String(variantLabel));
+ if(item){item.qty=Number(item.qty||0)+1;item.image=item.image||p.image||"";item.category=item.category||p.category||"Other";item.sellerUid=item.sellerUid||p.sellerUid||"";item.seller=item.seller||p.seller||"";}
+ else cart.push({id:String(p.id),name:variantLabel?(p.name+" — "+variantLabel):p.name,variantLabel,price,image:p.image||"",category:p.category||"Other",sellerUid:p.sellerUid||"",seller:p.seller||"",qty:1});
+ save();renderCart();updateAddToCartButtonLabels();return true;
 }
-function buyNow(id){
-  const key = String(id);
-  const p = products.find(x => String(x.id) === key);
-
-  if (!p) {
-    showToast("यह प्रोडक्ट अभी उपलब्ध नहीं है।");
-    return;
-  }
-  if(Number(p.stock||0)<=0||p.sellerPaused){showToast(p.sellerPaused?"Seller ने shop temporarily pause की है।":"यह प्रोडक्ट Out of Stock है।");return;}
-
-  // Buy Now के लिए सिर्फ चुना हुआ प्रोडक्ट Checkout में दिखाएँ।
-  const previousCart = cart;
-
-  cart = [{
-    id: String(p.id), name: p.name, price: Number(p.price || 0), image: p.image || "", category:p.category||"Other", sellerUid:p.sellerUid||"", seller:p.seller||"", qty: 1
-  }];
-
-  save();
-  renderCart();
-  // Close the product-details popup first so Checkout/address page is not left behind it.
-  if (typeof closeProductDetails === "function") closeProductDetails();
-  const detailOverlay = document.getElementById("productDetailOverlay");
-  if (detailOverlay) detailOverlay.classList.add("hidden");
-  document.body.style.overflow = "";
-  showSection("checkout");
-  window.scrollTo({ top: 0, behavior: "smooth" });
+function buyNow(id,variant){
+ const key=String(id),p=products.find(x=>String(x.id)===key);
+ if(!p){showToast("यह प्रोडक्ट अभी उपलब्ध नहीं है।");return;}
+ if(Number(p.stock||0)<=0||p.sellerPaused){showToast(p.sellerPaused?"Seller ने shop temporarily pause की है।":"यह प्रोडक्ट Out of Stock है।");return;}
+ const v=variant||null,variantLabel=v?(v.label||v.name||""):"";
+ cart=[{id:String(p.id),name:variantLabel?(p.name+" — "+variantLabel):p.name,variantLabel,price:Number(v&&v.price!=null?v.price:p.price||0),image:p.image||"",category:p.category||"Other",sellerUid:p.sellerUid||"",seller:p.seller||"",qty:1}];
+ save();renderCart();if(typeof closeProductDetails==="function")closeProductDetails();
+ const detailOverlay=document.getElementById("productDetailOverlay");if(detailOverlay)detailOverlay.classList.add("hidden");
+ document.body.style.overflow="";showSection("checkout");window.scrollTo({top:0,behavior:"smooth"});
 }
 // Register product-button clicks BEFORE startup/Firebase initialization so an initialization issue cannot disable them.
 document.addEventListener("click",function(event){
@@ -945,8 +942,9 @@ document.addEventListener("click",function(event){
  event.stopPropagation();
  const id=button.hasAttribute("data-add-cart")?button.getAttribute("data-add-cart"):button.getAttribute("data-buy-now");
  try {
-   if(button.hasAttribute("data-add-cart")) addCart(id);
-   else buyNow(id);
+   const selectedVariant=window.getSelectedProductVariant?window.getSelectedProductVariant(id):null;
+   if(button.hasAttribute("data-add-cart")) addCart(id,selectedVariant);
+   else buyNow(id,selectedVariant);
  } catch(error) {
    console.error("ModeLuxe product action failed:",error);
    if(typeof showToast==="function") showToast("Action failed. Please refresh and try again.");
@@ -966,7 +964,7 @@ function updateAddToCartButtonLabels(){
 function renderCart(){
   const totalCartQty=cart.reduce((n,x)=>n+Number(x.qty||0),0);const cartCountBadge=$("cartCount");if(cartCountBadge)cartCountBadge.textContent=totalCartQty;const topCartBadge=$("cartTopCount");if(topCartBadge)topCartBadge.textContent=totalCartQty;
   cart=cart.map(x=>({...x,image:x.image||(products.find(p=>p.id===x.id)||{}).image||""}));
-  $("cartItems").innerHTML=cart.length?cart.map(x=>`<div class="cartitem"><img class="cartthumb" src="${esc(x.image||"")}" alt="${esc(x.name)}" onerror="this.style.visibility='hidden'"><div><strong>${esc(x.name)}</strong><div class="muted">₹${Number(x.price).toLocaleString("en-IN")} × ${x.qty}</div><strong style="display:block;margin-top:5px;color:var(--accent)">₹${(x.price*x.qty).toLocaleString("en-IN")}</strong></div><div class="qtybuttons"><button class="secondary" onclick="changeQty('${esc(x.id)}',-1)">−</button> <button class="secondary" onclick="changeQty('${esc(x.id)}',1)">+</button></div></div>`).join(""):`<div class="empty">${mlmVolatileStore.getItem("mlm_language")==="en"?"Your cart is empty.":"आपका कार्ट खाली है।"}</div>`;
+  $("cartItems").innerHTML=cart.length?cart.map((x,i)=>`<div class="cartitem"><img class="cartthumb" src="${esc(x.image||"")}" alt="${esc(x.name)}" onerror="this.style.visibility='hidden'"><div><strong>${esc(x.name)}</strong>${x.variantLabel?`<div class="muted">Variant: ${esc(x.variantLabel)}</div>`:""}<div class="muted">₹${Number(x.price).toLocaleString("en-IN")} × ${x.qty}</div><strong style="display:block;margin-top:5px;color:var(--accent)">₹${(x.price*x.qty).toLocaleString("en-IN")}</strong></div><div class="qtybuttons"><button class="secondary" onclick="changeCartQty(${i},-1)">−</button> <button class="secondary" onclick="changeCartQty(${i},1)">+</button></div></div>`).join(""):`<div class="empty">${mlmVolatileStore.getItem("mlm_language")==="en"?"Your cart is empty.":"आपका कार्ट खाली है।"}</div>`;
   save();updateAddToCartButtonLabels();const subtotal=getCartSubtotal(),fee=getDeliveryFee(subtotal),total=subtotal+fee;
   if($("cartSubtotal"))$("cartSubtotal").textContent="₹"+subtotal.toLocaleString("en-IN");
   if($("cartDeliveryFee"))$("cartDeliveryFee").textContent="₹"+fee.toLocaleString("en-IN");
@@ -979,6 +977,7 @@ function renderCart(){
   if($("checkoutTotal"))$("checkoutTotal").textContent="₹"+total.toLocaleString("en-IN");
   if($("checkoutDeliveryNote"))$("checkoutDeliveryNote").textContent=feeNote;
 }
+function changeCartQty(index,d){const x=cart[Number(index)];if(!x)return;x.qty=Number(x.qty||0)+d;if(x.qty<=0)cart.splice(Number(index),1);save();renderCart()}
 function changeQty(id,d){const key=String(id);const x=cart.find(y=>String(y.id)===key);if(!x)return;x.qty=Number(x.qty||0)+d;if(x.qty<=0)cart=cart.filter(y=>String(y.id)!==key);save();renderCart()}
 function bottomNavClick(target,button){
   document.querySelectorAll('.mainnav button').forEach(b=>b.classList.remove('navactive'));
@@ -1220,7 +1219,7 @@ function startUserProductsListener(){
   if(userProductsListener)db.ref("sellerProducts").off("value",userProductsListener);
   userProductsListener=snap=>{
     const raw=snap.val()||{};
-    products=Object.entries(raw).map(([id,p])=>{p=p||{};return {id:String(id),name:String(p.name||p.productName||""),price:Number(p.price||p.sellingPrice||0),category:String(p.category||"Other"),image:String(p.imageUrl||p.imageURL||p.image||p.img||p.photoUrl||p.photo||p.imageData||(Array.isArray(p.imageUrls)?p.imageUrls[0]:"")||""),images:(Array.isArray(p.imageUrls)?p.imageUrls:(Array.isArray(p.images)?p.images:[])).filter(Boolean).length?(Array.isArray(p.imageUrls)?p.imageUrls:p.images).filter(Boolean):[String(p.imageUrl||p.imageURL||p.image||p.img||p.photoUrl||p.photo||p.imageData||"")].filter(Boolean),quantity:String(p.quantity||p.weight||"1"),unit:String(p.unit||"Piece"),stock:Number(p.stock??p.quantityInStock??0),stockUnit:String(p.stockUnit||p.unit||"Piece"),description:String(p.description||p.details||p.productDescription||""),size:p.size||p.sizes||p.variant||p.variants||p.productSize||"",seller:String(p.seller||p.sellerName||""),sellerUid:String(p.sellerUid||""),sellerPaused:p.sellerPaused===true};}).filter(p=>p.name);
+    products=Object.entries(raw).map(([id,p])=>{p=p||{};return {id:String(id),name:String(p.name||p.productName||""),price:Number(p.price||p.sellingPrice||0),category:String(p.category||"Other"),image:String(p.imageUrl||p.imageURL||p.image||p.img||p.photoUrl||p.photo||p.imageData||(Array.isArray(p.imageUrls)?p.imageUrls[0]:"")||""),images:(Array.isArray(p.imageUrls)?p.imageUrls:(Array.isArray(p.images)?p.images:[])).filter(Boolean).length?(Array.isArray(p.imageUrls)?p.imageUrls:p.images).filter(Boolean):[String(p.imageUrl||p.imageURL||p.image||p.img||p.photoUrl||p.photo||p.imageData||"")].filter(Boolean),quantity:String(p.quantity||p.weight||"1"),unit:String(p.unit||"Piece"),stock:Number(p.stock??p.quantityInStock??0),stockUnit:String(p.stockUnit||p.unit||"Piece"),description:String(p.description||p.details||p.productDescription||""),brand:String(p.brand||""),variants:Array.isArray(p.variants)?p.variants:[],deliveryDays:Number(p.deliveryDays||0),returnPolicy:String(p.returnPolicy||"As per store policy"),size:p.size||p.sizes||p.variant||p.productSize||"",seller:String(p.seller||p.sellerName||""),sellerUid:String(p.sellerUid||""),sellerPaused:p.sellerPaused===true};}).filter(p=>p.name);
     if(activeCategory!=="All"&&!products.some(p=>p.category===activeCategory))activeCategory="All";
     categories();renderProducts();
   };
@@ -1986,6 +1985,37 @@ function rateProduct(productId,rating,orderId){
 }
 
 startProductRatingsListener();
+window.sharedProductReviews=[];
+function startProductReviewsListener(){
+ if(!db)return;
+ db.ref("productReviews").on("value",snap=>{
+  const raw=snap.val()||{},all=[];
+  Object.entries(raw).forEach(([productId,users])=>Object.entries(users||{}).forEach(([phone,r])=>{
+   if(r&&String(r.text||"").trim())all.push({...r,productId:String(r.productId||productId),userPhone:String(r.userPhone||phone)});
+  }));
+  window.sharedProductReviews=all;
+  const overlay=document.getElementById("productDetailOverlay");
+  if(overlay&&!overlay.classList.contains("hidden")){
+   const title=document.getElementById("productDetailName"),prod=products.find(x=>x.name===title?.textContent);
+   if(prod)openProductDetails(prod.id);
+  }
+ },err=>console.warn("Product reviews sync failed:",err&&err.message));
+}
+window.submitProductReview=function(productId,orderId){
+ const pid=String(productId),phone=String(activeUserPhone||"").replace(/\D/g,""),order=orders.find(o=>String(o.id)===String(orderId));
+ const text=String(document.getElementById("productReviewText")?.value||"").trim(),rating=Number(document.getElementById("productReviewRating")?.value||5);
+ if(!phone){showToast("Review देने के लिए पहले login करें।");return;}
+ if(!order||!String(order.status||"").toLowerCase().includes("delivered")||!(order.items||[]).some(i=>String(i.id)===pid)){showToast("Review केवल delivered product के लिए दे सकते हैं।");return;}
+ if(text.length<5){showToast("कृपया कम-से-कम 5 अक्षरों का review लिखें।");return;}
+ if(!db){showToast("Review server से connect नहीं है।");return;}
+ const profile=load(userKey("mlm_profile"),{}),entry={productId:pid,userPhone:phone,userName:String(profile.name||"Verified Customer").slice(0,60),orderId:String(orderId),rating:Math.max(1,Math.min(5,rating)),text:text.slice(0,1000),date:new Date().toISOString()};
+ db.ref("productReviews/"+pid+"/"+phone).set(entry).then(()=>{
+  const i=window.sharedProductReviews.findIndex(r=>String(r.productId)===pid&&String(r.userPhone).replace(/\D/g,"")===phone);
+  if(i>=0)window.sharedProductReviews[i]=entry;else window.sharedProductReviews.push(entry);
+  rateProduct(pid,rating,orderId);openProductDetails(pid);showToast("आपका review सेव हो गया।");
+ }).catch(err=>{console.error("Review save failed",err);showToast("Review सेव नहीं हुआ। Firebase Rules में productReviews write permission जाँचें।");});
+};
+startProductReviewsListener();
 
 function startSharedProfileListener(phone){
   if(!db||!phone)return;
