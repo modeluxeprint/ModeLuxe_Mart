@@ -353,7 +353,7 @@ function refreshWelcomeSlideDraft(){
 function initWelcomeSlideEditor(){
   const f=$('storeHeroFile'),u=$('storeHeroUrl');if(f)f.addEventListener('change',refreshWelcomeSlideDraft);if(u)u.addEventListener('input',refreshWelcomeSlideDraft);
 }
-initWelcomeSlideEditor();
+// initWelcomeSlideEditor is started after the $ selector helper is declared.
 async function saveStorefrontBanner(which){
   if(which==='hero'){
     const msg=$('storeHeroMsg'),fileInput=$('storeHeroFile'),urlInput=$('storeHeroUrl');
@@ -442,6 +442,7 @@ let pendingPhone='', requestId='', ordersData={}, orderListener=null, productLis
 const NOTIFICATION_KEY='modeluxeAdminNotificationsV1';
 let adminNotifications=loadNotifications();
 const $=id=>document.getElementById(id);
+initWelcomeSlideEditor();
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function setMsg(t){$('loginMsg').textContent=t;}
 function showActualAdminUid(){
