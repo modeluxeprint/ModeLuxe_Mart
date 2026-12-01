@@ -451,8 +451,11 @@ setTimeout(processDeliveryQr,800);
 const ADMIN_UNLOCK_KEY='modeluxeAdminUnlocked';
 let isAdminDeviceUnlocked = localStorage.getItem(ADMIN_UNLOCK_KEY) === 'true';
 
-// Avoid flashing the login screen while Firebase restores the saved session.
-$('loginPanel').classList.add('hidden');
+// Keep the login form visible while Firebase restores the saved session.
+// If session restoration is delayed or unavailable, the admin page must not
+// become a blank screen. A valid authenticated session will hide this form
+// below and show the passkey prompt as usual.
+$('loginPanel').classList.remove('hidden');
 $('dashboard').classList.add('hidden');
 $('loginMsg').textContent='Firebase session restore ho raha hai…';
 
