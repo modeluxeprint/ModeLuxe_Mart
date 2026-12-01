@@ -494,7 +494,7 @@ button.cart-added:disabled{opacity:1!important;}
 <main class="wrap">
 
 <section class="hero" id="storeWelcomeHero" aria-label="Welcome to Vaishu ModeLuxe Mart">
-  <img id="storeWelcomeBannerImage" class="store-welcome-banner-image hidden" alt="Welcome to Vaishu ModeLuxe" loading="eager">
+  <img id="storeWelcomeBannerImage" class="store-welcome-banner-image hidden" alt="Welcome to Vaishu ModeLuxe" loading="eager"><div id="storeWelcomeBannerDots" class="hidden" aria-label="Welcome banner slides" style="display:flex;justify-content:center;gap:7px;padding:10px 0;background:#031a36"></div>
   <h2>WELCOME TO</h2>
   <h1><span class="hero-vaishu">Vaishu</span><br><span class="hero-brand">ModeLuxe Mart</span></h1>
   <p>Everything You Need In One Place</p>
@@ -1133,30 +1133,25 @@ const firebaseConfig = {
 };
 if(typeof firebase!=="undefined" && !firebase.apps.length) firebase.initializeApp(firebaseConfig);
 const db = (typeof firebase!=="undefined") ? firebase.database() : null;
-// Live homepage banners shared with the Admin Panel.
-let storefrontBannerClickLinks={header:'',hero:''};
-function safeStorefrontLink(value){
-  const s=String(value||'').trim();if(!s)return '';
-  try{const x=new URL(s,location.href);return (x.protocol==='https:'||x.protocol==='http:')?x.href:'';}catch(e){return '';}
-}
-function openStorefrontBanner(which){
-  const link=safeStorefrontLink(storefrontBannerClickLinks[which]);
-  if(link)location.href=link;
+// Live homepage banners shared with the Admin Panel. Only Welcome uses an auto slider.
+let storefrontBannerClickLinks={header:'',hero:''},welcomeBannerSlides=[],welcomeBannerIndex=0,welcomeBannerTimer=null;
+function safeStorefrontLink(value){const s=String(value||'').trim();if(!s)return '';try{const x=new URL(s,location.href);return (x.protocol==='https:'||x.protocol==='http:')?x.href:'';}catch(e){return '';}}
+function openStorefrontBanner(which){const link=safeStorefrontLink(storefrontBannerClickLinks[which]);if(link)location.href=link;}
+function showWelcomeBannerSlide(index){
+  const img=document.getElementById('storeWelcomeBannerImage'),dots=document.getElementById('storeWelcomeBannerDots');if(!img||!welcomeBannerSlides.length)return;
+  welcomeBannerIndex=(index+welcomeBannerSlides.length)%welcomeBannerSlides.length;const slide=welcomeBannerSlides[welcomeBannerIndex];
+  img.src=slide.imageUrl;storefrontBannerClickLinks.hero=slide.linkUrl||'';img.onclick=()=>openStorefrontBanner('hero');img.style.cursor=slide.linkUrl?'pointer':'default';
+  if(dots){dots.innerHTML='';welcomeBannerSlides.forEach((s,i)=>{const dot=document.createElement('button');dot.type='button';dot.setAttribute('aria-label','Show welcome slide '+(i+1));dot.style.cssText='width:8px;height:8px;border:0;border-radius:50%;padding:0;background:'+(i===welcomeBannerIndex?'#ffd166':'#ffffff77')+';cursor:pointer';dot.onclick=()=>showWelcomeBannerSlide(i);dots.appendChild(dot);});dots.classList.toggle('hidden',welcomeBannerSlides.length<2);}
 }
 function applyStorefrontBanners(data){
-  const h=data&&data.header||{},v=data&&data.hero||{};
-  const headerImg=document.getElementById('storeHeaderBannerImage');
-  storefrontBannerClickLinks.header=h.linkUrl||'';
-  if(headerImg){
-    if(h.imageUrl){headerImg.src=h.imageUrl;headerImg.onclick=()=>openStorefrontBanner('header');headerImg.style.cursor=h.linkUrl?'pointer':'default';}
-    else {headerImg.onclick=null;headerImg.style.cursor='default';}
-  }
-  const hero=document.getElementById('storeWelcomeHero'),heroImg=document.getElementById('storeWelcomeBannerImage');
-  storefrontBannerClickLinks.hero=v.linkUrl||'';
-  if(hero&&heroImg){
-    if(v.imageUrl){hero.classList.add('has-custom-banner');heroImg.src=v.imageUrl;heroImg.classList.remove('hidden');heroImg.onclick=()=>openStorefrontBanner('hero');heroImg.style.cursor=v.linkUrl?'pointer':'default';}
-    else {hero.classList.remove('has-custom-banner');heroImg.removeAttribute('src');heroImg.classList.add('hidden');heroImg.onclick=null;}
-  }
+  const h=data&&data.header||{},v=data&&data.hero||{};const headerImg=document.getElementById('storeHeaderBannerImage');storefrontBannerClickLinks.header=h.linkUrl||'';
+  if(headerImg){if(h.imageUrl){headerImg.src=h.imageUrl;headerImg.onclick=()=>openStorefrontBanner('header');headerImg.style.cursor=h.linkUrl?'pointer':'default';}else{headerImg.onclick=null;headerImg.style.cursor='default';}}
+  const hero=document.getElementById('storeWelcomeHero'),heroImg=document.getElementById('storeWelcomeBannerImage'),dots=document.getElementById('storeWelcomeBannerDots');
+  if(welcomeBannerTimer){clearInterval(welcomeBannerTimer);welcomeBannerTimer=null;}
+  welcomeBannerSlides=Array.isArray(v.slides)?v.slides.filter(x=>x&&x.imageUrl):[];
+  if(!welcomeBannerSlides.length&&v.imageUrl)welcomeBannerSlides=[{imageUrl:v.imageUrl,linkUrl:v.linkUrl||''}];
+  if(hero&&heroImg){if(welcomeBannerSlides.length){hero.classList.add('has-custom-banner');heroImg.classList.remove('hidden');showWelcomeBannerSlide(0);if(dots)dots.classList.toggle('hidden',welcomeBannerSlides.length<2);if(welcomeBannerSlides.length>1){const delay=Math.max(2500,Number(v.intervalMs)||5000);welcomeBannerTimer=setInterval(()=>showWelcomeBannerSlide(welcomeBannerIndex+1),delay);}}
+    else{hero.classList.remove('has-custom-banner');heroImg.removeAttribute('src');heroImg.classList.add('hidden');heroImg.onclick=null;storefrontBannerClickLinks.hero='';if(dots){dots.innerHTML='';dots.classList.add('hidden');}}}
 }
 if(db){db.ref('storefrontBanners').on('value',snap=>applyStorefrontBanners(snap.val()||{}),err=>console.warn('Homepage banners not loaded:',err));}
 
