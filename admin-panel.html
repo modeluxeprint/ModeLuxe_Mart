@@ -159,7 +159,7 @@ header{color:#111827}
 </header>
 <section id="loginPanel" class="panel p-5 max-w-md mx-auto"><h2 class="text-xl font-bold gold mb-2">Admin Login</h2><p class="text-sm text-stone-300 mb-4">Admin Password + registered owner mobile par SMS OTP.</p><label class="small block mb-1">Admin mobile number</label><input id="phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" autocomplete="new-password" name="login-contact-unique" value="" readonly onfocus="if(this.readOnly){this.readOnly=false;this.value='';}"><label class="small block mt-3 mb-1">Admin Password</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Admin password"><button id="sendBtn" class="btn primary w-full mt-3" onclick="sendOTP()">Verify Password & Send OTP</button><div id="otpArea" class="hidden mt-4"><label class="small block mb-1">SMS OTP</label><input id="otp" inputmode="numeric" maxlength="6" placeholder="OTP enter karein"><button id="verifyBtn" class="btn primary w-full mt-3" onclick="verifyOTP()">Verify OTP & Login</button></div><p id="loginMsg" class="small text-stone-300 mt-3" aria-live="polite"></p></section>
 <section id="dashboard" class="hidden">
-<div class="admin-nav-grid mb-4"><button id="ordersTabBtn" class="btn primary admin-nav-btn" type="button" onclick="showAdminTab('orders')">Orders</button><button id="returnRequestsTabBtn" class="btn muted admin-nav-btn" type="button" onclick="showAdminTab('returnRequests')">Return Requests <span id="adminReturnPendingCount" class="small"></span></button><button id="appsTabBtn" class="btn muted admin-nav-btn" type="button" onclick="showAdminTab('applications')">Seller Applications <span id="sellerPendingDot" class="hidden" style="display:none" aria-label="Pending applications" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#ef4444;margin-left:7px;vertical-align:middle;box-shadow:0 0 0 3px #fee2e2"></span></button><button id="deliveryAppsTabBtn" class="btn muted admin-nav-btn" type="button" onclick="showAdminTab('deliveryApplications')">Delivery Applications <span id="deliveryPendingDot" class="hidden" style="display:none;width:10px;height:10px;border-radius:50%;background:#ef4444;margin-left:7px;vertical-align:middle;box-shadow:0 0 0 3px #fee2e2" aria-label="Pending delivery applications"></span></button><button id="withdrawTabBtn" class="btn muted admin-nav-btn" type="button" onclick="showAdminTab('withdrawals')">Withdrawals</button><button id="commissionTabBtn" class="btn muted admin-nav-btn" type="button" onclick="showAdminTab('commission')">Commission & Delivery Payout</button><button id="deliverySettingsTabBtn" class="btn muted admin-nav-btn" type="button" onclick="showAdminTab('deliverySettings')">Customer Delivery Charges</button><button id="courierTabBtn" class="btn muted admin-nav-btn" type="button" onclick="showAdminTab('couriers')">Courier Partners API</button></div>
+<div class="admin-nav-grid mb-4"><button id="ordersTabBtn" class="btn primary admin-nav-btn" type="button" onclick="showAdminTab('orders')">Orders</button><button id="returnRequestsTabBtn" class="btn muted admin-nav-btn" type="button" onclick="showAdminTab('returnRequests')">Return Requests <span id="adminReturnPendingCount" class="small"></span></button><button id="appsTabBtn" class="btn muted admin-nav-btn" type="button" onclick="showAdminTab('applications')">Seller Applications <span id="sellerPendingDot" class="hidden" style="display:none" aria-label="Pending applications" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#ef4444;margin-left:7px;vertical-align:middle;box-shadow:0 0 0 3px #fee2e2"></span></button><button id="deliveryAppsTabBtn" class="btn muted admin-nav-btn" type="button" onclick="showAdminTab('deliveryApplications')">Delivery Applications <span id="deliveryPendingDot" class="hidden" style="display:none;width:10px;height:10px;border-radius:50%;background:#ef4444;margin-left:7px;vertical-align:middle;box-shadow:0 0 0 3px #fee2e2" aria-label="Pending delivery applications"></span></button><button id="withdrawTabBtn" class="btn muted admin-nav-btn" type="button" onclick="showAdminTab('withdrawals')">Withdrawals</button><button id="commissionTabBtn" class="btn muted admin-nav-btn" type="button" onclick="showAdminTab('commission')">Commission & Delivery Payout</button><button id="deliverySettingsTabBtn" class="btn muted admin-nav-btn" type="button" onclick="showAdminTab('deliverySettings')">Customer Delivery Charges</button><button id="courierTabBtn" class="btn muted admin-nav-btn" type="button" onclick="showAdminTab('couriers')">Courier Partners API</button><button id="storefrontBannersTabBtn" class="btn muted admin-nav-btn" type="button" onclick="showAdminTab('storefrontBanners')">Homepage Banners</button></div>
 <div id="returnRequestsTab" class="hidden panel p-4 mb-4"><h2 class="text-xl font-bold gold mb-3">Customer Return Requests</h2><p id="adminReturnSyncMsg" class="small text-stone-400 mb-3">Return requests load ho rahi hain…</p><div id="adminReturnRequestsList" class="space-y-3"></div></div>
 <div id="ordersTab">
 <div class="panel p-3 mb-4"><input id="search" class="w-full" placeholder="Search by order ID, product, customer, phone, address or amount…" oninput="renderOrders()"></div>
@@ -247,6 +247,31 @@ header{color:#111827}
     <div class="md:col-span-2"><button id="saveDeliverySettingsBtn" class="btn primary" type="submit">Save Delivery Settings</button><p id="deliverySettingsMsg" class="small mt-2" aria-live="polite"></p></div>
   </form>
 </div>
+<div id="storefrontBannersTab" class="hidden panel p-4 mb-4">
+<h2 class="text-xl font-bold gold mb-2">Homepage Banner Management</h2>
+<p class="small text-stone-500 mb-4">Yahan se customer website ka top ModeLuxe Mart header aur Welcome banner kabhi bhi badal sakte hain. Photo R2 par upload hogi aur settings Firebase mein save hongi.</p>
+<div class="border rounded-xl p-3 mb-4">
+<h3 class="font-bold mb-2">1. Top Header Logo / Banner</h3>
+<label class="small block mb-1" for="storeHeaderFile">Photo upload (image max 8 MB)</label><input id="storeHeaderFile" type="file" accept="image/*">
+<label class="small block mt-3 mb-1" for="storeHeaderUrl">Ya Image URL</label><input id="storeHeaderUrl" type="url" placeholder="https://...">
+<label class="small block mt-3 mb-1" for="storeHeaderLink">Click karne par Product / Page Link (optional)</label><input id="storeHeaderLink" type="url" placeholder="https://modeluxeprint.github.io/product.html?...">
+<img id="storeHeaderPreview" class="hidden mt-3 rounded-lg w-full" style="max-height:160px;object-fit:contain;background:#eef2f7" alt="Header preview">
+<button class="btn primary mt-3" type="button" onclick="saveStorefrontBanner('header')">Save Header Banner</button>
+<button class="btn danger mt-3" type="button" onclick="removeStorefrontBanner('header')">Remove Custom Header</button>
+<p id="storeHeaderMsg" class="small mt-2" aria-live="polite"></p>
+</div>
+<div class="border rounded-xl p-3">
+<h3 class="font-bold mb-2">2. Welcome to Vaishu ModeLuxe Banner</h3>
+<label class="small block mb-1" for="storeHeroFile">Photo upload (image max 8 MB)</label><input id="storeHeroFile" type="file" accept="image/*">
+<label class="small block mt-3 mb-1" for="storeHeroUrl">Ya Image URL</label><input id="storeHeroUrl" type="url" placeholder="https://...">
+<label class="small block mt-3 mb-1" for="storeHeroLink">Click karne par Product / Page Link (optional)</label><input id="storeHeroLink" type="url" placeholder="https://modeluxeprint.github.io/product.html?...">
+<img id="storeHeroPreview" class="hidden mt-3 rounded-lg w-full" style="max-height:180px;object-fit:contain;background:#eef2f7" alt="Welcome banner preview">
+<button class="btn primary mt-3" type="button" onclick="saveStorefrontBanner('hero')">Save Welcome Banner</button>
+<button class="btn danger mt-3" type="button" onclick="removeStorefrontBanner('hero')">Remove Custom Welcome Banner</button>
+<p id="storeHeroMsg" class="small mt-2" aria-live="polite"></p>
+</div>
+<p class="small text-stone-500 mt-3">Tip: Link khaali chhodne par banner sirf photo dikhayega. Product ka URL dene par customer photo par click karke us product par ja sakta hai.</p>
+</div>
 </section><footer class="text-center text-xs text-stone-500 mt-8">ModeLuxe Mart · Admin access uses Firebase sign-in plus this device’s passkey. Use HTTPS; this device lock is an extra client-side layer, not a replacement for Firebase Rules.</footer></main>
 <div id="adminDeviceLockModal" class="hidden fixed inset-0 bg-black/90 z-[120] p-4 overflow-y-auto items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="adminDeviceLockTitle"><div class="panel max-w-sm w-full mx-auto p-5 my-8"><div class="text-center mb-4"><div class="mx-auto mb-3 w-14 h-14 rounded-2xl bg-amber-400 text-black flex items-center justify-center text-2xl">🔐</div><h2 id="adminDeviceLockTitle" class="text-xl font-bold gold">Admin Device Lock</h2><p id="adminDeviceLockIntro" class="small text-stone-300 mt-2">Sirf is phone ka passkey / fingerprint / face unlock verify karein.</p></div><button id="devicePrimaryBtn" class="btn primary w-full mt-3" type="button">Register Passkey</button><button id="deviceCancelBtn" class="btn muted w-full mt-2" type="button">Cancel / Logout</button><p id="deviceLockMsg" class="small text-stone-300 mt-3" aria-live="polite"></p><p class="text-[10px] text-amber-200 mt-3">Passkey is an additional device-local lock. Firebase Rules and server authorization are still required for database security.</p></div></div>
 <div id="deliveryScannerModal" class="hidden fixed inset-0 bg-black/90 z-[130] p-4 overflow-y-auto items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="deliveryScannerTitle"><div class="panel max-w-lg w-full mx-auto p-4"><div class="flex items-center justify-between gap-3 mb-3"><h2 id="deliveryScannerTitle" class="text-xl font-bold gold">Scan Delivery QR</h2><button class="btn muted" type="button" onclick="closeDeliveryScanner()">✕ Close</button></div><p class="small text-stone-300 mb-3">Camera ko invoice ke Delivery Confirmation QR par rakhein.</p><div id="deliveryQrReader" class="w-full overflow-hidden rounded-xl bg-black"></div><p id="deliveryScannerMsg" class="small text-stone-300 mt-3" aria-live="polite">Camera start karne ke liye permission dein.</p></div></div>
@@ -288,6 +313,55 @@ async function uploadImageToR2(file){
   return result.url;
 }
 
+
+// Homepage banner controls: uploaded images use the existing authenticated R2 uploader.
+let storefrontBannerCache={};
+function loadStorefrontBannerSettings(){
+  db.ref('storefrontBanners').once('value').then(s=>{
+    storefrontBannerCache=s.val()||{};
+    const h=storefrontBannerCache.header||{},v=storefrontBannerCache.hero||{};
+    $('storeHeaderUrl').value=h.imageUrl||'';$('storeHeaderLink').value=h.linkUrl||'';
+    $('storeHeroUrl').value=v.imageUrl||'';$('storeHeroLink').value=v.linkUrl||'';
+    setStorefrontPreview('header',h.imageUrl||'');setStorefrontPreview('hero',v.imageUrl||'');
+  }).catch(e=>{console.warn('Banner settings read failed',e);});
+}
+function setStorefrontPreview(which,url){
+  const img=$(which==='header'?'storeHeaderPreview':'storeHeroPreview');
+  if(!img)return;img.src=url||'';img.classList.toggle('hidden',!url);
+  img.onerror=()=>{img.classList.add('hidden');};
+}
+async function saveStorefrontBanner(which){
+  const cap=which==='header'?'Header':'Hero';
+  const fileInput=$(which==='header'?'storeHeaderFile':'storeHeroFile');
+  const urlInput=$(which==='header'?'storeHeaderUrl':'storeHeroUrl');
+  const linkInput=$(which==='header'?'storeHeaderLink':'storeHeroLink');
+  const msg=$(which==='header'?'storeHeaderMsg':'storeHeroMsg');
+  const file=fileInput&&fileInput.files&&fileInput.files[0];
+  let imageUrl=(urlInput.value||'').trim();
+  try{
+    if(file){msg.textContent='Photo R2 par upload ho rahi hai…';imageUrl=await uploadImageToR2(file);}
+    if(!imageUrl){msg.textContent='Pehle photo upload karein ya Image URL dalein.';return;}
+    const linkUrl=(linkInput.value||'').trim();
+    if(linkUrl&&!/^https?:\/\//i.test(linkUrl)){msg.textContent='Link https:// ya http:// se shuru hona chahiye.';return;}
+    const data={imageUrl,linkUrl,updatedAt:new Date().toISOString(),updatedBy:auth.currentUser&&auth.currentUser.uid||''};
+    msg.textContent='Firebase mein save ho raha hai…';
+    await db.ref('storefrontBanners/'+which).set(data);
+    storefrontBannerCache[which]=data;urlInput.value=imageUrl;setStorefrontPreview(which,imageUrl);
+    if(fileInput)fileInput.value='';
+    msg.textContent=cap+' banner successfully save ho gaya.';
+  }catch(e){msg.textContent='Save fail: '+(e.message||e);}
+}
+async function removeStorefrontBanner(which){
+  const msg=$(which==='header'?'storeHeaderMsg':'storeHeroMsg');
+  if(!confirm('Custom '+(which==='header'?'Header':'Welcome')+' banner hatana hai?'))return;
+  try{
+    await db.ref('storefrontBanners/'+which).remove();
+    storefrontBannerCache[which]=null;
+    const url=$(which==='header'?'storeHeaderUrl':'storeHeroUrl'),link=$(which==='header'?'storeHeaderLink':'storeHeroLink'),file=$(which==='header'?'storeHeaderFile':'storeHeroFile');
+    url.value='';link.value='';file.value='';setStorefrontPreview(which,'');
+    msg.textContent='Custom banner hata diya. Website par default banner dikh jayega.';
+  }catch(e){msg.textContent='Remove fail: '+(e.message||e);}
+}
 // Keep the Firebase admin session across refreshes and browser restarts.
 // Do not fire-and-forget this: signInWithCustomToken must wait for LOCAL persistence.
 const adminPersistenceReady=auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(()=>true).catch(e=>{console.error('Admin LOCAL persistence failed:',e);return false;});
@@ -1102,10 +1176,10 @@ window.setAdminReturnStatus=async function(orderId,status){
 function showAdminTab(tab){
  const currentlyActive=$(''+({orders:'ordersTabBtn',returnRequests:'returnRequestsTabBtn',deliverySettings:'deliverySettingsTabBtn',applications:'appsTabBtn',deliveryApplications:'deliveryAppsTabBtn',withdrawals:'withdrawTabBtn',commission:'commissionTabBtn',couriers:'courierTabBtn'}[tab]||''));
  if(currentlyActive&&currentlyActive.classList.contains('primary')){tab='orders';}
- const ids={orders:'ordersTab',returnRequests:'returnRequestsTab',deliverySettings:'deliverySettingsTab',applications:'applicationsTab',deliveryApplications:'deliveryApplicationsTab',withdrawals:'withdrawalsTab',commission:'commissionTab',couriers:'couriersTab'};
+ const ids={orders:'ordersTab',returnRequests:'returnRequestsTab',deliverySettings:'deliverySettingsTab',applications:'applicationsTab',deliveryApplications:'deliveryApplicationsTab',withdrawals:'withdrawalsTab',commission:'commissionTab',couriers:'couriersTab',storefrontBanners:'storefrontBannersTab'};
  Object.values(ids).forEach(id=>$(id)?.classList.add('hidden'));
  const target=$(ids[tab]||ids.orders);if(target)target.classList.remove('hidden');
- const buttons={orders:'ordersTabBtn',returnRequests:'returnRequestsTabBtn',deliverySettings:'deliverySettingsTabBtn',applications:'appsTabBtn',deliveryApplications:'deliveryAppsTabBtn',withdrawals:'withdrawTabBtn',commission:'commissionTabBtn',couriers:'courierTabBtn'};
+ const buttons={orders:'ordersTabBtn',returnRequests:'returnRequestsTabBtn',deliverySettings:'deliverySettingsTabBtn',applications:'appsTabBtn',deliveryApplications:'deliveryAppsTabBtn',withdrawals:'withdrawTabBtn',commission:'commissionTabBtn',couriers:'courierTabBtn',storefrontBanners:'storefrontBannersTabBtn'};
  Object.values(buttons).forEach(id=>{if($(id)){$(id).classList.remove('primary');$(id).classList.add('muted');}});
  const active=$(buttons[tab]);if(active){active.classList.remove('muted');active.classList.add('primary');}
  if(tab==='deliverySettings')loadDeliverySettingsForm();
@@ -1133,6 +1207,7 @@ function showAdminTab(tab){
    b.classList.remove('seller-tab-active');b.setAttribute('aria-pressed','false');
   });
  }if(tab==='couriers')loadCourierPartners();
+ if(tab==='storefrontBanners')loadStorefrontBannerSettings();
 }
 let currentDeliverySettings={freeAbove:199,charge:49},deliverySettingsAdminListener=null;
 function updateDeliverySettingsPreview(){const thresholdInput=$('freeDeliveryAbove')?.value,chargeInput=$('deliveryChargeAmount')?.value;const threshold=Math.max(0,Number(thresholdInput===''||thresholdInput==null?199:thresholdInput)),charge=Math.max(0,Number(chargeInput===''||chargeInput==null?49:chargeInput));$('deliverySettingsPreview').textContent=`₹${Math.max(0,threshold-1)} के ऑर्डर पर ₹${charge} delivery charge; ₹${threshold} या उससे अधिक पर free delivery.`;}
