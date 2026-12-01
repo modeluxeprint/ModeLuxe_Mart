@@ -868,7 +868,7 @@ function openProductDetails(id){
  <div class="product-detail-info"><strong>${en?"Product quantity / size":"मात्रा / साइज़"}:</strong> ${esc(quantity)} ${esc(unit)}</div><div class="product-detail-info"><strong>${en?"Available stock":"उपलब्ध स्टॉक"}:</strong> ${stock} ${esc(stockUnit)}</div>
  ${p.sellerPaused?`<div class="msg error">SHOP TEMPORARILY PAUSED</div>`:stock<=0?`<div class="msg error">OUT OF STOCK</div>`:""}${seller?`<div class="product-detail-info"><strong>${en?"Seller":"विक्रेता"}:</strong> ${esc(seller)}</div>`:""}
  <div class="product-detail-info" style="background:#f4f8ff"><strong>${en?"Check delivery by PIN Code":"PIN Code डालकर डिलीवरी देखें"}</strong><div style="display:flex;gap:8px;margin-top:8px"><input id="productDeliveryPin" inputmode="numeric" maxlength="6" placeholder="${en?"Enter 6-digit PIN Code":"6 अंकों का PIN Code"}" value="${esc((getSavedDeliveryAddress()||{}).pin||"")}" oninput="if(this.value.replace(/\\D/g,'').length===6)checkProductDeliveryPin()" style="flex:1;min-width:0;padding:11px;border:1px solid var(--line);border-radius:9px"><button type="button" onclick="checkProductDeliveryPin()" style="padding:10px 14px;border-radius:9px;background:#1765bd;color:#fff;font-weight:700">${en?"Check":"जाँचें"}</button></div><div id="productDeliveryPinResult" class="muted" style="margin-top:7px">${en?"Enter PIN Code to see an estimated delivery date.":"अनुमानित डिलीवरी तारीख देखने के लिए PIN Code डालें।"}</div></div>
- <div class="product-detail-info"><strong>${en?"Delivery details":"डिलीवरी जानकारी"}:</strong><div id="productDeliveryEstimate" style="margin-top:5px">🚚 ${en?"Estimated delivery date will appear after PIN Code entry.":"PIN Code डालने के बाद अनुमानित डिलीवरी तारीख यहाँ दिखेगी।"}</div>${p.returnPolicy?`<div style="margin-top:5px">↩️ ${en?"Return policy":"रिटर्न नीति"}: ${esc(p.returnPolicy)}${String(p.returnPolicy).toLowerCase().includes("3 day")?` · ${en?"3 days from delivered date":"डिलीवर होने की तारीख से 3 दिन"}`:""}</div>`:""}</div>
+ <div class="product-detail-info"><strong>${en?"Delivery details":"डिलीवरी जानकारी"}:</strong><div id="productDeliveryEstimate" style="margin-top:5px">🚚 ${en?"Estimated delivery date will appear after PIN Code entry.":"PIN Code डालने के बाद अनुमानित डिलीवरी तारीख यहाँ दिखेगी।"}</div>${p.returnPolicy?`<div style="margin-top:5px">↩️ ${en?"Return policy":"रिटर्न नीति"}: ${esc(String(p.returnPolicy).toLowerCase().includes("3 day")?"3 Day Return":p.returnPolicy)}</div>`:""}</div>
  <div class="product-detail-info"><strong>${en?"Ratings & Reviews":"रेटिंग और रिव्यू"}</strong><div style="font-size:20px;font-weight:800;margin:5px 0">⭐ ${getAverageRating(p.id)} / 5 <span class="muted" style="font-size:14px;font-weight:400">(${getRatingCount(p.id)} ${en?"ratings":"रेटिंग"})</span></div>
  ${reviews.length?reviews.slice(0,8).map(r=>`<div style="border-top:1px solid var(--line);padding:9px 0"><strong>⭐ ${Number(r.rating||0)} · ${esc(r.userName||"Customer")}</strong><div style="white-space:pre-wrap;margin-top:4px">${esc(r.text||"")}</div>${Array.isArray(r.photoUrls)&&r.photoUrls.length?`<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px">${r.photoUrls.slice(0,3).map(url=>`<img src="${esc(url)}" alt="Customer review photo" loading="lazy" style="width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">`).join("")}</div>`:""}<small class="muted">${r.date?new Date(r.date).toLocaleDateString("en-IN"):""}</small></div>`).join(""):`<div class="muted">${en?"No written reviews yet.":"अभी कोई लिखित रिव्यू नहीं है।"}</div>`}
  
@@ -2238,18 +2238,43 @@ function isCashOnDelivery(order){
   const method=String(order&&(order.payment||order.paymentMethod||order.paymentMode||order.paymentType)||"").toLowerCase();
   return method.includes("cash on delivery")||method==="cod"||method.includes("cod ");
 }
-function getReturnWindow(order){
-  if(!isOrderDelivered(order))return {allowed:false,expiresAt:null,deliveredAt:null,days:0};
+function getItemReturnWindow(order,item){
+  const liveProduct=products.find(p=>String(p.id)===String(item&&item.id));
+  const policy=String((item&&item.returnPolicy)||(liveProduct&&liveProduct.returnPolicy)||"").toLowerCase();
+  const days=policy.includes("3 day")?3:policy.includes("7 day")?7:0;
+  if(!days)return {eligible:false,allowed:false,expired:false,days:0};
+  if(!isOrderDelivered(order))return {eligible:true,allowed:false,expired:false,days};
   const deliveredAt=getOrderDeliveredTimestamp(order);
-  if(!deliveredAt)return {allowed:false,expiresAt:null,deliveredAt:null,days:0};
-  const itemPolicies=(order.items||[]).map(item=>{
-    const liveProduct=products.find(p=>String(p.id)===String(item.id));
-    return String(item.returnPolicy||(liveProduct&&liveProduct.returnPolicy)||"").toLowerCase();
-  });
-  const days=itemPolicies.some(p=>p.includes("3 day"))?3:itemPolicies.some(p=>p.includes("7 day"))?7:0;
-  if(!days)return {allowed:false,expiresAt:null,deliveredAt,days:0};
+  if(!deliveredAt)return {eligible:true,allowed:false,expired:false,days};
   const expiresAt=deliveredAt+(days*24*60*60*1000);
-  return {allowed:Date.now()<=expiresAt,expiresAt,deliveredAt,days};
+  const allowed=Date.now()<=expiresAt;
+  return {eligible:true,allowed,expired:!allowed,days,expiresAt,deliveredAt};
+}
+function getReturnWindow(order){
+  const itemWindows=(order&&order.items||[]).map(item=>getItemReturnWindow(order,item)).filter(w=>w.eligible);
+  if(!itemWindows.length)return {allowed:false,expiresAt:null,deliveredAt:getOrderDeliveredTimestamp(order),days:0};
+  const allowedWindows=itemWindows.filter(w=>w.allowed);
+  if(!isOrderDelivered(order))return {allowed:false,expiresAt:null,deliveredAt:null,days:Math.max(...itemWindows.map(w=>w.days))};
+  if(!allowedWindows.length){
+    const deliveredAt=getOrderDeliveredTimestamp(order);
+    return {allowed:false,expiresAt:null,deliveredAt,days:Math.max(...itemWindows.map(w=>w.days))};
+  }
+  // The existing return request flow is order-level, so keep it available only
+  // while every return-eligible item in the order is still within its window.
+  const allEligibleItemsOpen=itemWindows.every(w=>w.allowed);
+  return {allowed:allEligibleItemsOpen,expiresAt:Math.min(...allowedWindows.map(w=>w.expiresAt)),deliveredAt:allowedWindows[0].deliveredAt,days:Math.min(...itemWindows.map(w=>w.days))};
+}
+function renderItemReturnPolicy(order,item){
+  const w=getItemReturnWindow(order,item);
+  if(!w.eligible){
+    const liveProduct=products.find(p=>String(p.id)===String(item&&item.id));
+    const policy=String((item&&item.returnPolicy)||(liveProduct&&liveProduct.returnPolicy)||"").trim();
+    return policy?`<div class="muted" style="font-size:12px;margin-top:3px">↩️ ${esc(policy)}</div>`:"";
+  }
+  if(!isOrderDelivered(order))return `<div class="muted" style="font-size:12px;margin-top:3px">↩️ ${w.days} Day Return</div>`;
+  if(w.expired)return `<div class="msg error" style="font-size:12px;margin-top:5px;padding:5px 8px">↩️ Return Policy Expired</div>`;
+  if(w.allowed)return `<div class="muted" style="font-size:12px;margin-top:3px;color:#16734a">↩️ ${w.days} Day Return Available</div>`;
+  return `<div class="muted" style="font-size:12px;margin-top:3px">↩️ Return policy delivery confirmation pending</div>`;
 }
 
 function ensureUserReturnModal(){
@@ -2471,7 +2496,7 @@ function renderMyOrders(){
   if(!orders.length){list.innerHTML='<div class="empty">You don\'t have any orders yet. Your orders will appear here after ordering.</div>';return;}
   list.innerHTML=orders.map(o=>{
     const safeId=String(o.id).replace(/[^a-zA-Z0-9_-]/g,"");
-    const items=(o.items||[]).map(i=>`<div class="orderproduct"><img src="${esc(i.image||"")}" alt="" onerror="this.style.visibility='hidden'"><div><strong>${esc(i.name||i.productName||i.product||"Item")}</strong><div class="muted">₹${Number(i.price||0).toLocaleString("en-IN")} × ${Number(i.qty||i.quantity||1)}</div></div></div>`).join("");
+    const items=(o.items||[]).map(i=>`<div class="orderproduct"><img src="${esc(i.image||"")}" alt="" onerror="this.style.visibility='hidden'"><div><strong>${esc(i.name||i.productName||i.product||"Item")}</strong><div class="muted">₹${Number(i.price||0).toLocaleString("en-IN")} × ${Number(i.qty||i.quantity||1)}</div>${renderItemReturnPolicy(o,i)}</div></div>`).join("");
     const raw=String(o.status||"Order Placed").toLowerCase();
     const stages=[{key:"placed",label:"Order Placed",match:["order placed","order received","placed"]},{key:"processing",label:"Seller Processing",match:["processing","accepted","confirmed","packed"]},{key:"shipped",label:"Shipped",match:["shipped","in transit","dispatched"]},{key:"picked",label:"Picked by Courier Partner",match:["picked up by courier partner","picked by courier partner","picked up by delivery partner","picked up","pickup","picked","delivery partner picked","collected by delivery partner"]},{key:"out",label:"Out for Delivery",match:["out for delivery"]},{key:"delivered",label:"Delivered",match:["delivered"]}];
     let current=0;stages.forEach((st,i)=>{if(st.match.some(m=>raw.includes(m)))current=Math.max(current,i)});if(raw.includes("cancel"))current=-1;
@@ -2517,8 +2542,8 @@ function renderMyOrders(){
     const returnWindow=getReturnWindow(o);
     const returnAlreadyFiled=!!returnRequest;
     const returnAction=returnWindow.allowed
-      ?(returnAlreadyFiled?`<div class="notice success" style="margin-top:10px">Return Request: ${esc(returnRequest.status||"Pending")} · ${esc(returnRequest.reason||"")}</div>`:`<button type="button" class="danger" style="width:100%;margin-top:10px;background:#b42318;color:#fff" onclick="requestUserOrderReturn('${esc(o.id)}')">↩ Return Order (${returnWindow.days} Days)</button><div class="muted" style="margin-top:5px;font-size:12px">Return की अंतिम समय-सीमा: ${esc(new Date(returnWindow.expiresAt).toLocaleString("en-IN"))}</div>`)
-      :(delivered?`<div class="muted" style="margin-top:10px;font-size:13px">${returnAlreadyFiled?"Return Request: "+esc(returnRequest.status||"Pending"):(returnWindow.days?(returnWindow.deliveredAt?"Return की ${returnWindow.days} दिन की समय-सीमा समाप्त हो गई है।":"Delivery date उपलब्ध नहीं है; Return की समय-सीमा की पुष्टि नहीं हो सकी।"):"इस Product पर Return Policy उपलब्ध नहीं है।")}</div>`:"");
+      ?(returnAlreadyFiled?`<div class="notice success" style="margin-top:10px">Return Request: ${esc(returnRequest.status||"Pending")} · ${esc(returnRequest.reason||"")}</div>`:`<button type="button" class="danger" style="width:100%;margin-top:10px;background:#b42318;color:#fff" onclick="requestUserOrderReturn('${esc(o.id)}')">↩ Return Order</button>`)
+      :(delivered?`<div class="muted" style="margin-top:10px;font-size:13px">${returnAlreadyFiled?"Return Request: "+esc(returnRequest.status||"Pending"):(returnWindow.days?"↩️ Return Policy Expired":"इस Product पर Return Policy उपलब्ध नहीं है।")}</div>`:"");
     return `<article class="ordercard"><button type="button" class="secondary" style="width:100%;text-align:left;box-shadow:none" onclick="toggleOrderDetails('${esc(o.id)}')"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>Order #${esc(o.id)}</strong><span class="orderstatus">${esc(customerOrderStatus)}</span></div><div class="muted" style="margin-top:6px">${esc(o.date||o.createdAt||"")} · Total ₹${Number(o.total??o.totalAmount??0).toLocaleString("en-IN")}</div><div class="muted" style="margin-top:5px">Tap to view order details ▾</div></button><div id="orderDetails-${safeId}" class="${expandedOrderDetailIds.has(safeId)?"":"hidden"}" data-order-details-id="${safeId}" style="padding-top:10px">${items}<div class="rowline"><span>Total</span><strong>₹${Number(o.total??o.totalAmount??0).toLocaleString("en-IN")}</strong></div><div class="muted">Payment Method: <strong>${esc(paymentMethod)}</strong> · <strong>${esc(paymentStatus)}</strong></div>${timeline}<button type="button" style="width:100%;margin-top:10px" onclick="downloadUserInvoice('${esc(o.id)}')">⬇ Download Invoice / Bill</button>${canCancel?`<button class="danger" style="width:100%;margin-top:8px" type="button" onclick="cancelUserOrder('${esc(o.id)}')">Cancel Order</button>`:""}${returnAction}${raw.includes("delivered")?`<div class="ratebox"><strong>Rate & Review Delivered Products</strong>${(o.items||[]).map((i,idx)=>{const existing=(window.sharedProductReviews||[]).find(r=>String(r.productId)===String(i.id)&&String(r.orderId)===String(o.id)&&String(r.userPhone||"").replace(/\\D/g,"")===String(activeUserPhone||"").replace(/\\D/g,""));const inputId="reviewPhotos-"+String(o.id).replace(/[^a-zA-Z0-9_-]/g,"")+"-"+idx;return `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><strong>${esc(i.name||i.productName||"Product")}</strong><div class="stars">${[1,2,3,4,5].map(n=>`<button class="${getUserRating(i.id)===n?"selected":""}" onclick="rateProduct('${esc(i.id)}',${n},'${esc(o.id)}')" aria-label="${n} stars">${n}★</button>`).join("")}</div>${existing?`<div class="muted" style="margin-top:7px">✓ Your review submitted${Array.isArray(existing.photoUrls)&&existing.photoUrls.length?` · ${existing.photoUrls.length} photo(s) shared`:""}</div>`:`<label style="display:block;margin-top:8px">Write your review</label><textarea id="productReviewText-${inputId}" maxlength="1000" rows="3" placeholder="Share your experience" style="width:100%;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:8px"></textarea><label style="display:block;margin-top:8px">Add product photos (up to 3)</label><input id="${inputId}" type="file" accept="image/jpeg,image/png,image/webp" multiple style="width:100%;margin-top:5px"><button type="button" onclick="submitProductReview('${esc(i.id)}','${esc(o.id)}','${inputId}','productReviewText-${inputId}')" style="margin-top:8px;padding:10px 14px;border-radius:9px;background:#1765bd;color:#fff;font-weight:700">Submit Review</button>`}</div>`;}).join("")}</div>`:""}</div></article>`;
   }).join("");
 }
