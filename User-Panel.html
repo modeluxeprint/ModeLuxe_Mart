@@ -558,6 +558,87 @@ button.cart-added:disabled{opacity:1!important;}
 }
 </style>
 
+
+<style id="modeluxe-details-button-and-pull-refresh">
+/* Compact Details shortcut, matching the user's reference, over the lower-right of the photo. */
+.product-detail-image-viewport .product-specs-open-btn{
+  display:inline-flex!important;position:absolute!important;right:12px!important;bottom:12px!important;
+  z-index:25!important;align-items:center!important;justify-content:center!important;
+  min-width:88px!important;min-height:48px!important;padding:7px 13px!important;
+  border:1px solid #d7dce4!important;border-radius:9px!important;
+  background:rgba(255,255,255,.88)!important;color:#111827!important;
+  box-shadow:0 2px 8px #0002!important;font-size:20px!important;font-weight:600!important;
+  line-height:1.1!important;backdrop-filter:blur(5px)!important;
+}
+.product-detail-image-viewport .product-specs-open-btn:active{transform:scale(.97)!important}
+.product-specifications-panel{
+  margin:12px 0 16px!important;padding:13px!important;border:1px solid #dbe5f1!important;
+  border-radius:12px!important;background:#f8fbff!important;color:#111827!important
+}
+.product-specifications-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;margin-bottom:10px!important}
+.product-specifications-heading strong{font-size:17px!important;color:#111827!important}
+.product-specifications-heading button{min-width:34px!important;min-height:34px!important;padding:4px 9px!important;border-radius:50%!important;background:#e7f2ff!important;color:#111827!important}
+.product-specifications-table{display:grid!important;gap:0!important}
+.product-specification-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:10px!important;padding:9px 2px!important;border-bottom:1px solid #e2e8f0!important;font-size:14px!important}
+.product-specification-row span{color:#64748b!important}
+.product-specification-row strong{color:#111827!important;text-align:right!important;overflow-wrap:anywhere!important}
+#mlmPullRefreshIndicator{
+  position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:50%;z-index:200000;
+  transform:translate(-50%,-65px);opacity:0;pointer-events:none;
+  padding:9px 15px;border-radius:24px;background:#fff;color:#075fc4;
+  box-shadow:0 4px 18px #0003;font:600 13px system-ui,sans-serif;
+  transition:transform .16s ease,opacity .16s ease
+}
+#mlmPullRefreshIndicator.visible{transform:translate(-50%,0);opacity:1}
+</style>
+<script id="modeluxe-pull-down-to-refresh">
+(function(){
+  if(window.__mlmPullRefreshInstalled)return;
+  window.__mlmPullRefreshInstalled=true;
+  let startY=0,armed=false,pulling=false;
+  const threshold=92;
+  const indicator=document.createElement('div');
+  indicator.id='mlmPullRefreshIndicator';
+  indicator.textContent='↓ Refresh ke liye chhodein';
+  document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(indicator);});
+  if(document.body&&!document.getElementById(indicator.id))document.body.appendChild(indicator);
+  function atTop(){
+    const modal=document.querySelector('.product-detail-overlay:not(.hidden)');
+    if(modal){
+      const scroller=modal.querySelector('.product-detail-scroll');
+      return !!scroller && scroller.scrollTop<=0;
+    }
+    return (window.scrollY||document.documentElement.scrollTop||0)<=0;
+  }
+  document.addEventListener('touchstart',function(e){
+    if(e.touches.length!==1){armed=false;return;}
+    startY=e.touches[0].clientY;
+    armed=atTop();
+    pulling=false;
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!armed||e.touches.length!==1)return;
+    const delta=e.touches[0].clientY-startY;
+    if(delta>12&&atTop()){
+      pulling=true;
+      indicator.classList.add('visible');
+      indicator.textContent=delta>=threshold?'↑ Refresh karne ke liye chhodein':'↓ Refresh ke liye neeche kheecho';
+    }else if(delta<0){pulling=false;indicator.classList.remove('visible');}
+  },{passive:true});
+  document.addEventListener('touchend',function(e){
+    if(armed&&pulling&&e.changedTouches.length&&e.changedTouches[0].clientY-startY>=threshold){
+      indicator.textContent='Refreshing…';
+      indicator.classList.add('visible');
+      window.location.reload();
+    }else indicator.classList.remove('visible');
+    armed=false;pulling=false;startY=0;
+  },{passive:true});
+  document.addEventListener('touchcancel',function(){
+    armed=false;pulling=false;indicator.classList.remove('visible');
+  },{passive:true});
+})();
+</script>
+
 </head>
 <body>
 <header class="top header-banner"><div class="topinner banner-inner">
