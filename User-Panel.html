@@ -505,6 +505,30 @@ button.cart-added:disabled{opacity:1!important;}
 .product-detail-card>.product-detail-actions{position:relative!important;flex:0 0 auto!important;margin:0!important;padding:12px 0 calc(4px + env(safe-area-inset-bottom))!important;background:var(--panel)!important;border-top:1px solid var(--line)!important;z-index:3!important}
 .product-detail-tool.is-saved{color:#e11d48!important}
 </style>
+
+<style id="modeluxe-product-details-image-layout">
+.product-detail-card{padding:10px!important}
+.product-detail-card>.product-detail-scroll{padding:0 2px 14px!important}
+.product-detail-gallery.product-detail-hero{position:relative;width:100%;margin:0 0 12px;background:#fff;border-radius:16px;overflow:hidden}
+.product-detail-hero .product-detail-image{width:100%;height:min(58vh,520px);max-height:none;object-fit:contain;background:#fff;border-radius:16px;padding:4px}
+.product-image-overlay-tools{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:10px;z-index:4}
+.product-image-tool{width:43px;height:43px;min-width:43px;padding:0!important;border-radius:50%!important;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.88)!important;color:#080808!important;border:1px solid rgba(0,0,0,.08)!important;box-shadow:0 2px 9px #0002!important;font-size:28px!important;line-height:1!important;backdrop-filter:blur(5px)}
+.product-image-tool.product-image-heart{color:#ef233c!important;font-size:27px!important}
+.product-image-tool.product-image-share{font-size:25px!important;font-weight:900}
+.product-image-details{position:absolute;right:12px;bottom:16px;z-index:4;padding:8px 20px!important;border-radius:28px!important;background:rgba(255,255,255,.78)!important;color:#111827!important;border:1px solid rgba(255,255,255,.7)!important;box-shadow:0 2px 10px #0002!important;font-family:Georgia,serif;font-size:22px!important;font-weight:500!important;backdrop-filter:blur(6px)}
+.product-detail-title{scroll-margin-top:12px}
+.product-gallery-thumbs{position:relative;z-index:2}
+@media(max-width:600px){
+ .product-detail-card{padding:8px!important}
+ .product-detail-hero .product-detail-image{height:min(56vh,440px)}
+ .product-image-overlay-tools{right:8px;top:8px;gap:8px}
+ .product-image-tool{width:38px;height:38px;min-width:38px;font-size:25px!important}
+ .product-image-tool.product-image-heart{font-size:24px!important}
+ .product-image-tool.product-image-share{font-size:22px!important}
+ .product-image-details{right:9px;bottom:13px;padding:7px 16px!important;font-size:19px!important}
+}
+</style>
+
 </head>
 <body>
 <header class="top header-banner"><div class="topinner banner-inner">
@@ -665,8 +689,6 @@ button.cart-added:disabled{opacity:1!important;}
 </div>
 <div aria-labelledby="productDetailName" aria-modal="true" class="product-detail-overlay hidden" id="productDetailOverlay" onclick="if(event.target===this)closeProductDetails()" role="dialog">
 <div class="product-detail-card">
-<button aria-label="Close product details" class="product-detail-close" onclick="closeProductDetails()" type="button">✕ Close</button>
-<div class="product-detail-tools"><button type="button" id="productDetailWishlistBtn" class="product-detail-tool" aria-label="Wishlist" title="Wishlist" onclick="toggleProductDetailWishlist()">♡</button><button type="button" class="product-detail-tool" aria-label="Share product" title="Share" onclick="shareCurrentProduct()">↗</button></div>
 <div class="product-detail-scroll"><div id="productDetailContent"></div></div>
 <div class="product-detail-actions" id="productDetailActions"><button type="button" id="productDetailAddBtn" data-add-cart="" disabled>Add to Cart</button><button type="button" id="productDetailBuyBtn" class="secondary" data-buy-now="" disabled>Buy Now</button></div>
 </div>
@@ -896,7 +918,7 @@ function openProductDetails(id){
  const content=$("productDetailContent");
  const oldSpecsPanel=document.getElementById("productSpecificationsPanel");if(oldSpecsPanel){oldSpecsPanel.hidden=true;oldSpecsPanel.dataset.ready="";oldSpecsPanel.innerHTML="";}
  window.activeProductGalleryImages=galleryImages;window.activeProductGalleryIndex=0;window.activeProductVariantProductId=String(p.id);window.activeProductVariant=variants.length?variants[0]:null;
- content.innerHTML=`${image?`<div class="product-detail-gallery"><img id="productGalleryMain" class="product-detail-image" src="${esc(image)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.style.display='none'"><div class="product-gallery-thumbs">${galleryImages.length>1?galleryImages.map((src,i)=>`<button type="button" class="product-gallery-thumb" aria-label="Photo ${i+1}" onclick="selectProductGalleryImage(${i})" style="border:${i===0?'2px solid #1765bd':'1px solid #d5dce8'}"><img src="${esc(src)}" alt="Photo ${i+1}" loading="lazy"></button>`).join(""):""}</div>${galleryImages.length>1?`<div class="product-gallery-counter" id="productGalleryCounter">1 / ${galleryImages.length} · Swipe karein ya photo select karein</div>`:""}</div>`:`<div class="image-fallback" style="height:180px">📦 Photo not available</div>`}
+ content.innerHTML=`${image?`<div class="product-detail-gallery product-detail-hero"><img id="productGalleryMain" class="product-detail-image" src="${esc(image)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.style.display='none'"><div class="product-image-overlay-tools"><button type="button" class="product-image-tool product-image-close" aria-label="Close" title="Close" onclick="closeProductDetails()">×</button><button type="button" id="productDetailWishlistBtn" class="product-image-tool product-image-heart" aria-label="Wishlist" title="Wishlist" onclick="toggleProductDetailWishlist()">♡</button><button type="button" class="product-image-tool product-image-share" aria-label="Share product" title="Share" onclick="shareCurrentProduct()">↗</button></div><button type="button" class="product-image-details" onclick="scrollToProductDetails()">Details</button><div class="product-gallery-thumbs">${galleryImages.length>1?galleryImages.map((src,i)=>`<button type="button" class="product-gallery-thumb" aria-label="Photo ${i+1}" onclick="selectProductGalleryImage(${i})" style="border:${i===0?'2px solid #1765bd':'1px solid #d5dce8'}"><img src="${esc(src)}" alt="Photo ${i+1}" loading="lazy"></button>`).join(""):""}</div>${galleryImages.length>1?`<div class="product-gallery-counter" id="productGalleryCounter">1 / ${galleryImages.length} · Swipe karein ya photo select karein</div>`:""}</div>`:`<div class="image-fallback" style="height:180px">📦 Photo not available</div>`}
  <section id="productSpecificationsPanel" class="product-specifications-panel" hidden></section>
  <div class="product-detail-title" id="productDetailName">${esc(p.name)}</div>${p.brand?`<div class="muted" style="font-weight:700">${esc(p.brand)}</div>`:""}<div class="muted">${esc(p.category||"Other")}</div>
  <div class="product-detail-price" id="productDetailPrice">₹${Number(variants.length?(variants[0].price??p.price):p.price||0).toLocaleString("en-IN")}</div>
@@ -949,6 +971,7 @@ function checkProductDeliveryPin(){
  result.style.color="#147a45";
 }
 function closeProductDetails(){$("productDetailOverlay").classList.add("hidden");document.body.style.overflow=""}
+function scrollToProductDetails(){const target=document.getElementById("productDetailName");if(target)target.scrollIntoView({behavior:"smooth",block:"start"});}
 
 function showOrderSuccess(){const el=document.getElementById("orderSuccessOverlay");if(el)el.classList.remove("hidden")}function closeOrderSuccess(){const el=document.getElementById("orderSuccessOverlay");if(el)el.classList.add("hidden")}
 let toastTimer;function showToast(message){const t=$("toast");$("toastText").textContent=message;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2300)}
