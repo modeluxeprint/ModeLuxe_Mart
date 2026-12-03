@@ -1088,14 +1088,40 @@ function syncProductDetailActionButtons(p,en){
 function checkProductDeliveryPin(){
  const input=document.getElementById("productDeliveryPin"),result=document.getElementById("productDeliveryPinResult"),deliveryEstimate=document.getElementById("productDeliveryEstimate");
  if(!input||!result)return;
- const pin=String(input.value||"").replace(/\\D/g,"").slice(0,6);input.value=pin;
+ const pin=String(input.value||"").replace(/\D/g,"").slice(0,6);input.value=pin;
  const en=mlmVolatileStore.getItem("mlm_language")==="en";
  if(!/^[0-9]{6}$/.test(pin)){result.textContent=en?"Please enter a valid 6-digit PIN Code.":"कृपया सही 6 अंकों का PIN Code डालें।";result.style.color="#b42318";return;}
  const p=products.find(x=>String(x.id)===String(window.activeProductVariantProductId));
- const days=Math.max(1,Number(p&&p.deliveryDays)||5);
- if(deliveryEstimate)deliveryEstimate.textContent="🚚 "+(en?"Estimated delivery by ":"अनुमानित डिलीवरी: ")+formatEstimatedDelivery(days)+" · "+(en?"Final availability is confirmed at checkout.":"अंतिम उपलब्धता Checkout पर जाँची जाएगी।");
- result.textContent=en?"PIN Code checked.":"PIN Code जाँच लिया गया।";
+ if(!p){result.textContent=en?"Product information is unavailable.":"प्रोडक्ट की जानकारी उपलब्ध नहीं है।";result.style.color="#b42318";return;}
+ const coords=modeluxeGetSelectedDeliveryCoordinates(),eligibility=modeluxeCheckCategoryDelivery(p.category,coords.lat,coords.lng);
+ const days=Math.max(1,Number(p.deliveryDays)||5);
+ if(eligibility.reason==="settings_loading"){
+  result.textContent=en?"Delivery settings are loading. Please try again.":"Admin की Delivery Settings लोड हो रही हैं। कृपया थोड़ी देर बाद दोबारा जाँचें।";
+  result.style.color="#b45309";if(deliveryEstimate)deliveryEstimate.textContent=result.textContent;return;
+ }
+ if(eligibility.reason==="category_disabled"){
+  result.textContent=en?"Delivery is disabled for this category by the store.":"इस Category की डिलीवरी Admin ने बंद की हुई है।";
+  result.style.color="#b42318";if(deliveryEstimate)deliveryEstimate.textContent="🚫 "+result.textContent;return;
+ }
+ if(eligibility.reason==="rule_missing"||eligibility.reason==="invalid_limit"){
+  result.textContent=en?"Delivery limit for this category is not configured.":"इस Category की Delivery KM सीमा Admin Panel में सेट नहीं है।";
+  result.style.color="#b42318";if(deliveryEstimate)deliveryEstimate.textContent="🚫 "+result.textContent;return;
+ }
+ if(eligibility.reason==="location_required"){
+  result.textContent=en?"PIN alone cannot verify road distance. Select your current location or choose a point on the map.":"सिर्फ PIN Code से दूरी नहीं जाँची जा सकती। पहले My Current Location या Choose on Map से लोकेशन चुनें।";
+  result.style.color="#b45309";if(deliveryEstimate)deliveryEstimate.textContent="📍 "+result.textContent;return;
+ }
+ if(eligibility.local&&!eligibility.allowed){
+  result.textContent=en?"Not deliverable: "+eligibility.distanceKm.toFixed(2)+" KM away; category limit is "+eligibility.maxKm+" KM.":"डिलीवरी उपलब्ध नहीं: दुकान से दूरी "+eligibility.distanceKm.toFixed(2)+" KM है, जबकि इस Category की सीमा "+eligibility.maxKm+" KM है।";
+  result.style.color="#b42318";if(deliveryEstimate)deliveryEstimate.textContent="🚫 "+result.textContent;return;
+ }
+ if(eligibility.local&&eligibility.allowed&&!eligibility.allIndia){
+  result.textContent=en?"Delivery available within the category limit ("+eligibility.distanceKm.toFixed(2)+" / "+eligibility.maxKm+" KM).":"डिलीवरी उपलब्ध है। दूरी "+eligibility.distanceKm.toFixed(2)+" KM / सीमा "+eligibility.maxKm+" KM।";
+ }else{
+  result.textContent=en?"PIN Code entered. All-India delivery is enabled for this category.":"PIN Code जाँच लिया गया। इस Category के लिए All India Delivery उपलब्ध है।";
+ }
  result.style.color="#147a45";
+ if(deliveryEstimate)deliveryEstimate.textContent="🚚 "+(en?"Estimated delivery by ":"अनुमानित डिलीवरी: ")+formatEstimatedDelivery(days)+" · "+(en?"subject to final checkout confirmation.":"अंतिम उपलब्धता Checkout पर भी जाँची जाएगी।");
 }
 function closeProductDetails(){$("productDetailOverlay").classList.add("hidden");document.body.style.overflow=""}
 
@@ -1262,36 +1288,63 @@ function showSection(s){
   if(s==="myorders"){renderMyOrders();if(activeUserPhone)startUserOrdersListener(activeUserPhone);}
   window.scrollTo({top:0,behavior:"smooth"});
 }
-// Service-area centre supplied by the store owner via Google Maps.
+// Store service-area centre and category-wise delivery limits from Admin Panel.
 const MODELUXE_SERVICE_CENTRE={lat:28.020199,lng:78.123836};
-const MODELUXE_MAX_DELIVERY_KM=10;
+let modeluxeAreaDeliverySettings=null;
+let modeluxeAreaDeliverySettingsReady=false;
+function modeluxeNormalizeCategory(value){
+ return String(value||"").trim().toLowerCase().replace(/&/g,"and").replace(/[\\/_-]+/g," ").replace(/\\s+/g," ");
+}
 function modeluxeDistanceKm(lat1,lng1,lat2=MODELUXE_SERVICE_CENTRE.lat,lng2=MODELUXE_SERVICE_CENTRE.lng){
- const rad=v=>v*Math.PI/180, dLat=rad(lat2-lat1),dLng=rad(lng2-lng1);
+ const rad=v=>v*Math.PI/180,dLat=rad(lat2-lat1),dLng=rad(lng2-lng1);
  const a=Math.sin(dLat/2)**2+Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLng/2)**2;
  return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
 }
-function modeluxeCheckDeliveryRadius(lat,lng){
- if(lat===""||lng===""||lat===null||lng===null)return {allowed:false,reason:"location_required"};
- const distance=modeluxeDistanceKm(Number(lat),Number(lng));
- return {allowed:Number.isFinite(distance)&&distance<=MODELUXE_MAX_DELIVERY_KM,distanceKm:distance};
+function modeluxeCheckDeliveryRadius(lat,lng,maxKm){
+ if(lat===""||lng===""||lat===null||lng===null||lat===undefined||lng===undefined)return {allowed:false,reason:"location_required"};
+ const distance=modeluxeDistanceKm(Number(lat),Number(lng)),limit=Number(maxKm);
+ if(!Number.isFinite(limit)||limit<0)return {allowed:false,reason:"invalid_limit"};
+ return {allowed:Number.isFinite(distance)&&distance<=limit,distanceKm:distance,maxKm:limit};
 }
-// Only these everyday/local categories use the 10 KM service radius.
 function modeluxeIsLocalDeliveryCategory(category){
- const c=String(category||"").trim().toLowerCase().replace(/&/g,"and").replace(/[\\/_-]+/g," ").replace(/\\s+/g," ");
- return ["fast food","fastfood","grocery","fruit","fruits","vegetable","vegetables"].includes(c);
+ return ["fast food","fastfood","grocery","fruit","fruits","vegetable","vegetables"].includes(modeluxeNormalizeCategory(category));
+}
+function modeluxeGetCategoryDeliveryRule(category){
+ if(!modeluxeIsLocalDeliveryCategory(category))return {local:false,allowed:true,reason:"all_india_category"};
+ if(!modeluxeAreaDeliverySettingsReady||!modeluxeAreaDeliverySettings)return {local:true,allowed:false,reason:"settings_loading"};
+ const settings=modeluxeAreaDeliverySettings,rules=settings.categories||{},wanted=modeluxeNormalizeCategory(category);
+ const rule=Object.values(rules).find(r=>r&&modeluxeNormalizeCategory(r.name)===wanted);
+ if(!rule)return {local:true,allowed:false,reason:"rule_missing"};
+ if(rule.enabled===false)return {local:true,allowed:false,reason:"category_disabled"};
+ if(settings.allIndiaEnabled===true||rule.allIndia===true)return {local:true,allowed:true,allIndia:true,reason:"all_india"};
+ const maxKm=Number(rule.maxKm);
+ if(!Number.isFinite(maxKm)||maxKm<0)return {local:true,allowed:false,reason:"invalid_limit"};
+ return {local:true,allowed:true,allIndia:false,maxKm,reason:"radius"};
+}
+function modeluxeCheckCategoryDelivery(category,lat,lng){
+ const rule=modeluxeGetCategoryDeliveryRule(category);
+ if(!rule.local||rule.allIndia||!rule.allowed)return rule;
+ return {...rule,...modeluxeCheckDeliveryRadius(lat,lng,rule.maxKm),local:true};
+}
+function modeluxeGetSelectedDeliveryCoordinates(){
+ let lat=$("deliveryLat")?.value||"",lng=$("deliveryLng")?.value||"";
+ if((!lat||!lng)&&typeof getSavedDeliveryAddress==="function"){
+  const saved=getSavedDeliveryAddress()||{};
+  lat=saved.latitude||saved.lat||lat;lng=saved.longitude||saved.lng||lng;
+ }
+ if((!lat||!lng)&&activeUserPhone){
+  try{const saved=JSON.parse(mlmVolatileStore.getItem(userKey("mlm_delivery_location"))||"null");if(saved){lat=saved.lat??saved.latitude??lat;lng=saved.lng??saved.longitude??lng;}}catch(e){}
+ }
+ return {lat,lng};
 }
 function checkArea(){
  const pin=$("pincode").value.trim(),msg=$("areaMsg");
  if(!/^[0-9]{6}$/.test(pin)){msg.innerHTML='<div class="notice error">कृपया सही 6 अंकों का PIN Code डालें।</div>';return;}
- const lat=$("deliveryLat")?.value,lng=$("deliveryLng")?.value;
- const result=modeluxeCheckDeliveryRadius(lat,lng);
- if(result.reason==="location_required"){
-   msg.innerHTML='<div class="notice error">सिर्फ PIN Code से 10 KM की दूरी तय नहीं हो सकती। पहले “My Current Location” दबाकर GPS location दें।</div>';
-   return;
+ const coords=modeluxeGetSelectedDeliveryCoordinates();
+ if(!coords.lat||!coords.lng){
+  msg.innerHTML='<div class="notice error">PIN Code जाँच लिया गया। Category की दूरी जाँचने के लिए पहले My Current Location या Choose on Map से लोकेशन चुनें।</div>';return;
  }
- msg.innerHTML=result.allowed
-  ?'<div class="notice success">Fast Food, Grocery, Fruits और Vegetables के लिए आपके पते पर local delivery उपलब्ध है। Centre से दूरी: '+result.distanceKm.toFixed(2)+' KM। बाकी categories पर All India delivery है।</div>'
-  :'<div class="notice error">आपका पता 10 KM local delivery area से बाहर है ('+result.distanceKm.toFixed(2)+' KM)। Fast Food, Grocery, Fruits और Vegetables यहाँ deliver नहीं होंगे; बाकी categories पर All India delivery उपलब्ध है।</div>';
+ msg.innerHTML='<div class="notice success">लोकेशन सेव है। डिलीवरी उपलब्धता Product Category और Admin की सेट की हुई KM सीमा के अनुसार जाँची जाएगी।</div>';
 }
 function handleStoreSearch(){
  const query=$("search").value.trim();
@@ -1344,16 +1397,32 @@ $("orderForm").addEventListener("submit",async e=>{
       if(message)message.innerHTML='<div class="notice error">कृपया सही 6 अंकों का PIN Code डालें।</div>';
       $("customerPin").focus();return;
     }
-    const hasLocalDeliveryItems=cart.some(item=>modeluxeIsLocalDeliveryCategory(item.category));
-    if(hasLocalDeliveryItems){
-      const areaCheck=modeluxeCheckDeliveryRadius($("deliveryLat").value,$("deliveryLng").value);
-      if(areaCheck.reason==="location_required"){
-        if(message)message.innerHTML='<div class="notice error">Fast Food, Grocery, Fruits या Vegetables के लिए पहले My Current Location या Choose on Map से लोकेशन चुनें।</div>';
-        return;
-      }
-      if(!areaCheck.allowed){
-        if(message)message.innerHTML='<div class="notice error">यह पता 10 KM local delivery area से बाहर है ('+areaCheck.distanceKm.toFixed(2)+' KM)।</div>';
-        return;
+    const localItems=cart.filter(item=>modeluxeIsLocalDeliveryCategory(item.category));
+    if(localItems.length){
+      const coords=modeluxeGetSelectedDeliveryCoordinates();
+      for(const item of localItems){
+        const areaCheck=modeluxeCheckCategoryDelivery(item.category,coords.lat,coords.lng);
+        const categoryName=String(item.category||"इस Category");
+        if(areaCheck.reason==="settings_loading"){
+          if(message)message.innerHTML='<div class="notice error">Admin की Category-wise Delivery Settings लोड नहीं हुई हैं। Internet जाँचकर दोबारा कोशिश करें।</div>';
+          return;
+        }
+        if(areaCheck.reason==="category_disabled"){
+          if(message)message.innerHTML='<div class="notice error">'+esc(categoryName)+' की डिलीवरी Admin ने बंद की हुई है। इस प्रोडक्ट का ऑर्डर नहीं हो सकता।</div>';
+          return;
+        }
+        if(areaCheck.reason==="rule_missing"||areaCheck.reason==="invalid_limit"){
+          if(message)message.innerHTML='<div class="notice error">'+esc(categoryName)+' की KM सीमा Admin Panel में सेट नहीं है।</div>';
+          return;
+        }
+        if(areaCheck.reason==="location_required"){
+          if(message)message.innerHTML='<div class="notice error">'+esc(categoryName)+' के लिए PIN Code अकेले पर्याप्त नहीं है। पहले My Current Location या Choose on Map से लोकेशन चुनें।</div>';
+          return;
+        }
+        if(areaCheck.local&&!areaCheck.allowed){
+          if(message)message.innerHTML='<div class="notice error">'+esc(categoryName)+' की डिलीवरी उपलब्ध नहीं है। दुकान से दूरी '+areaCheck.distanceKm.toFixed(2)+' KM है और Admin की सीमा '+areaCheck.maxKm+' KM है।</div>';
+          return;
+        }
       }
     }
     const order={
@@ -1397,6 +1466,17 @@ const firebaseConfig = {
 };
 if(typeof firebase!=="undefined" && !firebase.apps.length) firebase.initializeApp(firebaseConfig);
 const db = (typeof firebase!=="undefined") ? firebase.database() : null;
+function startAreaDeliverySettingsListener(){
+ if(!db)return;
+ db.ref("deliveryAreaSettings").on("value",snap=>{
+  modeluxeAreaDeliverySettings=snap.val()||{};
+  modeluxeAreaDeliverySettingsReady=snap.exists();
+ },err=>{
+  console.warn("Category delivery settings sync failed:",err&&err.message||err);
+  modeluxeAreaDeliverySettingsReady=false;
+ });
+}
+startAreaDeliverySettingsListener();
 // Live homepage banners shared with the Admin Panel. Only Welcome uses an auto slider.
 let storefrontBannerClickLinks={header:'',hero:''},welcomeBannerSlides=[],welcomeBannerIndex=0,welcomeBannerTimer=null;
 function safeStorefrontLink(value){const s=String(value||'').trim();if(!s)return '';try{const x=new URL(s,location.href);return (x.protocol==='https:'||x.protocol==='http:')?x.href:'';}catch(e){return '';}}
@@ -1970,9 +2050,7 @@ function setDeliveryLocation(lat,lng,source){
   const preview=document.getElementById("locationPreview");
   preview.classList.remove("hidden");
   preview.innerHTML="📍 <strong>लोकेशन सेव हुई</strong><br>Latitude: "+lat.toFixed(6)+"<br>Longitude: "+lng.toFixed(6)+"<br><a href=\"https://www.google.com/maps?q="+lat+","+lng+"\" target=\"_blank\" rel=\"noopener\" style=\"color:var(--accent)\">मैप पर देखें</a>";
-  const radiusResult=modeluxeCheckDeliveryRadius(lat,lng);
-  if(radiusResult.allowed){setLocationStatus("आपकी लोकेशन 10 KM delivery area में है ("+radiusResult.distanceKm.toFixed(2)+" KM)।","success");}
-  else{setLocationStatus("आपकी लोकेशन 10 KM delivery area से बाहर है ("+radiusResult.distanceKm.toFixed(2)+" KM)। यहाँ ऑर्डर नहीं होगा।","error");}
+  setLocationStatus("आपकी लोकेशन सेव हो गई। अब हर Product Category की दूरी Admin की सेट की हुई KM सीमा के अनुसार जाँची जाएगी।","success");
   if(activeUserPhone)mlmVolatileStore.setItem(userKey("mlm_delivery_location"),JSON.stringify({lat,lng}));
 }
 function getExactLocation(){
