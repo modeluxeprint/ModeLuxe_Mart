@@ -1095,6 +1095,10 @@ function checkProductDeliveryPin(){
  if(!p){result.textContent=en?"Product information is unavailable.":"प्रोडक्ट की जानकारी उपलब्ध नहीं है।";result.style.color="#b42318";return;}
  const coords=modeluxeGetSelectedDeliveryCoordinates(),eligibility=modeluxeCheckCategoryDelivery(p.category,coords.lat,coords.lng);
  const days=Math.max(1,Number(p.deliveryDays)||5);
+ if(eligibility.reason==="settings_error"){
+  result.textContent=en?"Delivery settings could not be read. Please contact the store or try again later.":"Admin की Delivery Settings Firebase से नहीं पढ़ पा रही हैं। Firebase Rules में deliveryAreaSettings की public read permission जाँचें।";
+  result.style.color="#b42318";if(deliveryEstimate)deliveryEstimate.textContent=result.textContent;return;
+ }
  if(eligibility.reason==="settings_loading"){
   result.textContent=en?"Delivery settings are loading. Please try again.":"Admin की Delivery Settings लोड हो रही हैं। कृपया थोड़ी देर बाद दोबारा जाँचें।";
   result.style.color="#b45309";if(deliveryEstimate)deliveryEstimate.textContent=result.textContent;return;
@@ -1292,6 +1296,7 @@ function showSection(s){
 const MODELUXE_SERVICE_CENTRE={lat:28.020199,lng:78.123836};
 let modeluxeAreaDeliverySettings=null;
 let modeluxeAreaDeliverySettingsReady=false;
+let modeluxeAreaDeliverySettingsError="";
 function modeluxeNormalizeCategory(value){
  return String(value||"").trim().toLowerCase().replace(/&/g,"and").replace(/[\\/_-]+/g," ").replace(/\\s+/g," ");
 }
@@ -1311,7 +1316,8 @@ function modeluxeIsLocalDeliveryCategory(category){
 }
 function modeluxeGetCategoryDeliveryRule(category){
  if(!modeluxeIsLocalDeliveryCategory(category))return {local:false,allowed:true,reason:"all_india_category"};
- if(!modeluxeAreaDeliverySettingsReady||!modeluxeAreaDeliverySettings)return {local:true,allowed:false,reason:"settings_loading"};
+ if(modeluxeAreaDeliverySettingsError)return {local:true,allowed:false,reason:"settings_error",detail:modeluxeAreaDeliverySettingsError};
+ if(!modeluxeAreaDeliverySettingsReady)return {local:true,allowed:false,reason:"settings_loading"};
  const settings=modeluxeAreaDeliverySettings,rules=settings.categories||{},wanted=modeluxeNormalizeCategory(category);
  const rule=Object.values(rules).find(r=>r&&modeluxeNormalizeCategory(r.name)===wanted);
  if(!rule)return {local:true,allowed:false,reason:"rule_missing"};
@@ -1467,13 +1473,27 @@ const firebaseConfig = {
 if(typeof firebase!=="undefined" && !firebase.apps.length) firebase.initializeApp(firebaseConfig);
 const db = (typeof firebase!=="undefined") ? firebase.database() : null;
 function startAreaDeliverySettingsListener(){
- if(!db)return;
+ if(!db){
+  modeluxeAreaDeliverySettingsError="Firebase Database initialize नहीं हुआ।";
+  return;
+ }
  db.ref("deliveryAreaSettings").on("value",snap=>{
-  modeluxeAreaDeliverySettings=snap.val()||{};
-  modeluxeAreaDeliverySettingsReady=snap.exists();
+  // A successful read is ready even when the node is empty. Empty settings
+  // should show "not configured", not remain stuck on "loading".
+  modeluxeAreaDeliverySettings=modeluxeAreaDeliverySettings=snap.val()||{};
+  modeluxeAreaDeliverySettingsReady=true;
+  modeluxeAreaDeliverySettingsError="";
+  const pin=document.getElementById("productDeliveryPin");
+  if(pin&&/^[0-9]{6}$/.test(String(pin.value||""))&&typeof checkProductDeliveryPin==="function")checkProductDeliveryPin();
  },err=>{
   console.warn("Category delivery settings sync failed:",err&&err.message||err);
   modeluxeAreaDeliverySettingsReady=false;
+  modeluxeAreaDeliverySettingsError=err&&err.message||"Firebase read permission/network error";
+  const result=document.getElementById("productDeliveryPinResult");
+  if(result&&/^[0-9]{6}$/.test(String(document.getElementById("productDeliveryPin")?.value||""))){
+   result.textContent="Delivery settings load नहीं हो पाईं: "+modeluxeAreaDeliverySettingsError;
+   result.style.color="#b42318";
+  }
  });
 }
 startAreaDeliverySettingsListener();
