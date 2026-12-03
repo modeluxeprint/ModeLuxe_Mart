@@ -1934,7 +1934,7 @@ function useAdminShopCurrentLocation(){
   $("shopLocationStatus").textContent=err.code===1?"Location Permission allow करें।":"GPS Location नहीं मिली। Map पर दुकान का Point चुनें।";
  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 }
-const AREA_DELIVERY_CATEGORIES=["Men's Wear","Women's Wear","Men Wear","Women Wear","Kids Wear","Kids / Baby Wear","Grocery","Fruits","Vegetables","Fast Food","Drinks","Electronics","Jewellery","Cosmetics","Home & Kitchen","Spices"];
+const AREA_DELIVERY_CATEGORIES=["Men's Wear","Women's Wear","Men Wear","Women Wear","Kids Wear","Kids / Baby Wear","Grocery","Fruits","Vegetables","Fast Food","Drinks","Electronics","Jewellery","Cosmetics","Home & Kitchen","Spices","Mobile Keypad Phone","Smartphone","Laptop","Other"];
 function renderAreaDeliverySettings(settings={}){
  adminAreaDeliverySettingsCache=settings||{};
  const shop=settings.shopLocation||{};
