@@ -218,8 +218,30 @@ header{color:#111827}
 <hr class="my-5"><h3 class="text-lg font-bold gold mb-2">Area Out Delivery & Incentive Control</h3><p class="small mb-3">Pehle customer ke apne Area ke delivery partners ko order jayega. Accept na hone par selected waiting time ke baad nearby eligible partners ko bhejne ka escalation trigger hoga.</p>
 <label class="small">Local Area Waiting Time</label><select id="areaWaitSeconds"><option value="10">10 seconds</option><option value="15">15 seconds</option></select>
 <label class="small mt-3 block">Extra Incentive (₹ per Road KM)</label><input id="areaPerKmRate" type="number" min="0" step="0.5" value="5">
-<label class="small mt-3 block">All Over India Delivery</label><select id="allIndiaDelivery"><option value="false">OFF</option><option value="true">ON</option></select>
-<div class="mt-4"><h4 class="font-bold mb-2">Category-wise maximum road distance</h4><div id="categoryDeliveryRules" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div></div>
+<label class="small mt-3 block">All Over India Delivery</label>
+<div class="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-3">
+<h4 class="font-bold mb-1">Fixed Shop Location / दुकान की लोकेशन</h4>
+<p class="small mb-2">पहले Use Current Location, Search या Choose on Map से दुकान का सही Point Fix करें। फिर Save Area Delivery Settings दबाएँ। User Panel इसी सेव की गई दुकान की Location से ग्राहक के PIN Code क्षेत्र की दूरी निकालेगा।</p>
+<div class="grid grid-cols-2 gap-2">
+ <div><label class="small block mb-1">Latitude</label><input id="shopLocationLat" type="number" step="any" placeholder="Latitude"></div>
+ <div><label class="small block mb-1">Longitude</label><input id="shopLocationLng" type="number" step="any" placeholder="Longitude"></div>
+</div>
+<div class="flex gap-2 flex-wrap mt-2">
+ <button class="btn primary" type="button" onclick="useAdminShopCurrentLocation()">📍 Use Current Location</button>
+ <button class="btn muted" type="button" onclick="openAdminShopMap()">🗺️ Choose on Map</button>
+</div>
+<div id="adminShopLocationMapWrap" class="hidden mt-3">
+ <div class="flex gap-2 mb-2">
+  <input id="adminShopLocationSearch" type="search" placeholder="दुकान का पता / जगह खोजें" style="flex:1;min-width:0">
+  <button class="btn primary" type="button" onclick="searchAdminShopLocation()">Search</button>
+ </div>
+ <div id="adminShopLocationMap" style="height:300px;width:100%;border-radius:12px;overflow:hidden;border:1px solid #cbd5e1"></div>
+ <p class="small mt-2">Map पर दुकान के सही स्थान पर tap करें। Marker को drag करके भी सही जगह Fix कर सकते हैं। फिर Save Area Delivery Settings दबाएँ।</p>
+</div>
+<p id="shopLocationStatus" class="small mt-2" aria-live="polite">अभी दुकान की Location सेव नहीं है।</p>
+</div>
+<select id="allIndiaDelivery"><option value="false">OFF</option><option value="true">ON</option></select>
+<div class="mt-4"><h4 class="font-bold mb-2">Category-wise maximum distance from Shop (straight-line KM)</h4><div id="categoryDeliveryRules" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div></div>
 <button class="btn primary mt-4" type="button" onclick="saveAreaDeliverySettings()">Save Area Delivery Settings</button><p id="areaDeliveryMsg" class="small mt-2" aria-live="polite"></p></div>
 
 <div id="couriersTab" class="hidden panel p-4 max-w-3xl">
@@ -1836,14 +1858,101 @@ window.reviewWithdrawal=async(type,uid,id,status)=>{
   alert('Withdrawal update fail: '+(e&&e.message||String(e)));
  }
 };
+
+let adminShopMap=null,adminShopMarker=null,adminShopLeafletLoading=null;
+let adminAreaDeliverySettingsCache={};
+function loadAdminLeaflet(){
+ if(window.L)return Promise.resolve(true);
+ if(adminShopLeafletLoading)return adminShopLeafletLoading;
+ adminShopLeafletLoading=new Promise(resolve=>{
+  if(!document.getElementById("adminLeafletCss")){
+   const link=document.createElement("link");link.id="adminLeafletCss";link.rel="stylesheet";
+   link.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";document.head.appendChild(link);
+  }
+  const script=document.createElement("script");script.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+  script.onload=()=>resolve(!!window.L);script.onerror=()=>resolve(false);document.head.appendChild(script);
+ });
+ return adminShopLeafletLoading;
+}
+function setAdminShopLocation(lat,lng,moveMap=true){
+ lat=Number(lat);lng=Number(lng);
+ if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return;
+ $("shopLocationLat").value=lat.toFixed(6);$("shopLocationLng").value=lng.toFixed(6);
+ $("shopLocationStatus").textContent="Shop Location selected: "+lat.toFixed(6)+", "+lng.toFixed(6)+" · Save Area Delivery Settings दबाएँ।";
+ if(adminShopMap&&window.L){
+  const point=[lat,lng];
+  if(!adminShopMarker)adminShopMarker=L.marker(point,{draggable:true}).addTo(adminShopMap);
+  else adminShopMarker.setLatLng(point);
+  adminShopMarker.off("dragend").on("dragend",e=>{const c=e.target.getLatLng();setAdminShopLocation(c.lat,c.lng,false);});
+  if(moveMap)adminShopMap.setView(point,16);
+ }
+}
+async function openAdminShopMap(){
+ $("adminShopLocationMapWrap").classList.remove("hidden");
+ const ok=await loadAdminLeaflet();
+ if(!ok){$("shopLocationStatus").textContent="Map load नहीं हुआ। Internet जाँचें या Latitude/Longitude manually भरें।";return;}
+ const savedLat=Number($("shopLocationLat").value),savedLng=Number($("shopLocationLng").value);
+ const hasSaved=$("shopLocationLat").value!==""&&$("shopLocationLng").value!==""&&Number.isFinite(savedLat)&&Number.isFinite(savedLng);
+ const initial=hasSaved?[savedLat,savedLng]:[27.8974,78.0880];
+ if(!adminShopMap){
+  adminShopMap=L.map("adminShopLocationMap").setView(initial,hasSaved?16:12);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(adminShopMap);
+  adminShopMap.on("click",e=>setAdminShopLocation(e.latlng.lat,e.latlng.lng,false));
+ }
+ if(hasSaved){
+  if(!adminShopMarker)adminShopMarker=L.marker(initial,{draggable:true}).addTo(adminShopMap);else adminShopMarker.setLatLng(initial);
+  adminShopMarker.off("dragend").on("dragend",e=>{const c=e.target.getLatLng();setAdminShopLocation(c.lat,c.lng,false);});
+  adminShopMap.setView(initial,16);
+ }else{
+  adminShopMap.setView(initial,12);
+  if(adminShopMarker){adminShopMap.removeLayer(adminShopMarker);adminShopMarker=null;}
+ }
+ setTimeout(()=>adminShopMap.invalidateSize(),180);
+}
+async function searchAdminShopLocation(){
+ const q=String($("adminShopLocationSearch")?.value||"").trim();
+ if(!q){$("shopLocationStatus").textContent="पहले दुकान का पता या जगह लिखें।";return;}
+ $("shopLocationStatus").textContent="दुकान की जगह खोजी जा रही है…";
+ try{
+  const url="https://nominatim.openstreetmap.org/search?format=jsonv2&country=India&limit=1&q="+encodeURIComponent(q);
+  const response=await fetch(url,{headers:{"Accept":"application/json"}});
+  if(!response.ok)throw new Error("Location search अभी उपलब्ध नहीं है।");
+  const data=await response.json(),hit=Array.isArray(data)?data[0]:null;
+  if(!hit)throw new Error("यह जगह नहीं मिली। पूरा पता लिखें या Map पर सीधे tap करें।");
+  await openAdminShopMap();
+  setAdminShopLocation(Number(hit.lat),Number(hit.lon),true);
+  $("shopLocationStatus").textContent="जगह मिली: "+(hit.display_name||q)+" · Save Area Delivery Settings दबाएँ।";
+ }catch(err){$("shopLocationStatus").textContent=err.message||"जगह खोजी नहीं जा सकी।";}
+}
+function useAdminShopCurrentLocation(){
+ if(!navigator.geolocation){$("shopLocationStatus").textContent="इस Browser में GPS उपलब्ध नहीं है।";return;}
+ $("shopLocationStatus").textContent="GPS Location मिल रही है…";
+ navigator.geolocation.getCurrentPosition(pos=>{
+  setAdminShopLocation(pos.coords.latitude,pos.coords.longitude,true);
+  if(!$("adminShopLocationMapWrap").classList.contains("hidden"))openAdminShopMap();
+ },err=>{
+  $("shopLocationStatus").textContent=err.code===1?"Location Permission allow करें।":"GPS Location नहीं मिली। Map पर दुकान का Point चुनें।";
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
 const AREA_DELIVERY_CATEGORIES=["Men's Wear","Women's Wear","Men Wear","Women Wear","Kids Wear","Kids / Baby Wear","Grocery","Fruits","Vegetables","Fast Food","Drinks","Electronics","Jewellery","Cosmetics","Home & Kitchen","Spices"];
 function renderAreaDeliverySettings(settings={}){
+ adminAreaDeliverySettingsCache=settings||{};
+ const shop=settings.shopLocation||{};
+ if($("shopLocationLat")&&shop.lat!=null&&shop.lng!=null){
+  $("shopLocationLat").value=Number(shop.lat).toFixed(6);$("shopLocationLng").value=Number(shop.lng).toFixed(6);
+  $("shopLocationStatus").textContent="Saved Shop Location: "+Number(shop.lat).toFixed(6)+", "+Number(shop.lng).toFixed(6);
+  if(adminShopMap&&window.L){
+   const pt=[Number(shop.lat),Number(shop.lng)];
+   if(!adminShopMarker)adminShopMarker=L.marker(pt,{draggable:true}).addTo(adminShopMap);else adminShopMarker.setLatLng(pt);
+   adminShopMarker.off("dragend").on("dragend",e=>{const c=e.target.getLatLng();setAdminShopLocation(c.lat,c.lng,false);});
+  }
+ }
  const rules=settings.categories||{};
  const host=$('categoryDeliveryRules');if(!host)return;
  $('areaWaitSeconds').value=String(settings.localWaitSeconds===15?15:10);
  $('areaPerKmRate').value=Number(settings.perKmRate??5);
  $('allIndiaDelivery').value=String(!!settings.allIndiaEnabled);
- host.innerHTML=AREA_DELIVERY_CATEGORIES.map((name,i)=>{const key='c'+i,matched=Object.keys(rules).find(k=>k.toLowerCase()===name.toLowerCase()||String((rules[k]||{}).name||'').toLowerCase()===name.toLowerCase()),r=matched?rules[matched]:{};return `<div class="rounded-lg border border-white/10 p-3"><label class="small">${name.replace(/</g,'&lt;')}</label><input type="hidden" data-cat-name value="${name.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"><label class="small mt-2 block">Maximum Road KM</label><input type="number" min="0" step="1" data-cat-km value="${Number(r.maxKm??11)}"><label class="small mt-2 flex items-center gap-2"><input type="checkbox" data-cat-allindia style="width:auto" ${r.allIndia===true?'checked':''}> Allow All India</label><label class="small mt-2 flex items-center gap-2"><input type="checkbox" data-cat-enabled style="width:auto" ${r.enabled===false?'':'checked'}> Category delivery ON</label></div>`;}).join('');
+ host.innerHTML=AREA_DELIVERY_CATEGORIES.map((name,i)=>{const key='c'+i,matched=Object.keys(rules).find(k=>k.toLowerCase()===name.toLowerCase()||String((rules[k]||{}).name||'').toLowerCase()===name.toLowerCase()),r=matched?rules[matched]:{};return `<div class="rounded-lg border border-white/10 p-3"><label class="small">${name.replace(/</g,'&lt;')}</label><input type="hidden" data-cat-name value="${name.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"><label class="small mt-2 block">Maximum Distance from Shop (KM)</label><input type="number" min="0" step="1" data-cat-km value="${Number(r.maxKm??11)}"><label class="small mt-2 flex items-center gap-2"><input type="checkbox" data-cat-allindia style="width:auto" ${r.allIndia===true?'checked':''}> Allow All India</label><label class="small mt-2 flex items-center gap-2"><input type="checkbox" data-cat-enabled style="width:auto" ${r.enabled===false?'':'checked'}> Category delivery ON</label></div>`;}).join('');
 }
 // Render default category KM fields immediately; Firebase data replaces them when available.
 renderAreaDeliverySettings({});
@@ -1851,7 +1960,13 @@ window.saveAreaDeliverySettings=async()=>{
  if(!signedInPhone||!ADMIN_PHONE_ALLOWLIST.includes(signedInPhone))return alert('Admin login required');
  const categories={};document.querySelectorAll('#categoryDeliveryRules>div').forEach(card=>{const name=card.querySelector('[data-cat-name]').value,km=Number(card.querySelector('[data-cat-km]').value);if(!Number.isFinite(km)||km<0)throw Error('Invalid KM for '+name);const key='cat_'+name.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');categories[key]={name,maxKm:km,allIndia:card.querySelector('[data-cat-allindia]').checked,enabled:card.querySelector('[data-cat-enabled]').checked};});
  const perKmRate=Number($('areaPerKmRate').value),localWaitSeconds=Number($('areaWaitSeconds').value);if(!Number.isFinite(perKmRate)||perKmRate<0||![10,15].includes(localWaitSeconds))return $('areaDeliveryMsg').textContent='Valid rate aur 10/15 seconds select karein.';
- const value={perKmRate,localWaitSeconds,allIndiaEnabled:$('allIndiaDelivery').value==='true',categories,updatedAt:new Date().toISOString(),updatedBy:signedInPhone};
+ const shopLat=Number($("shopLocationLat")?.value),shopLng=Number($("shopLocationLng")?.value);
+ const hasShopLocation=$("shopLocationLat")?.value!==""&&$("shopLocationLng")?.value!==""&&Number.isFinite(shopLat)&&Number.isFinite(shopLng)&&Math.abs(shopLat)<=90&&Math.abs(shopLng)<=180;
+ const localCategoryNames=["grocery","fruits","vegetables","fast food"];
+ const hasEnabledLocalCategory=Object.values(categories).some(r=>r.enabled&&!r.allIndia&&localCategoryNames.includes(String(r.name||"").trim().toLowerCase()))&&$('allIndiaDelivery').value!=='true';
+ if(hasEnabledLocalCategory&&!hasShopLocation){$('areaDeliveryMsg').textContent='पहले Map पर Shop Location चुनें या Use Current Location दबाएँ।';return;}
+ const shopLocation=hasShopLocation?{lat:shopLat,lng:shopLng,updatedAt:new Date().toISOString()}:null;
+ const value={perKmRate,localWaitSeconds,allIndiaEnabled:$('allIndiaDelivery').value==='true',categories,shopLocation,updatedAt:new Date().toISOString()};
  $('areaDeliveryMsg').textContent='Saving…';try{await db.ref('deliveryAreaSettings').set(value);$('areaDeliveryMsg').textContent='Area delivery settings Firebase mein save ho gayi.';addNotification('Area delivery settings updated','₹'+perKmRate+'/KM · '+localWaitSeconds+' sec wait','success');}catch(e){const msg=e&&e.message||String(e);$('areaDeliveryMsg').textContent=msg.includes('PERMISSION_DENIED')?'Save error: Firebase Rules mein /deliveryAreaSettings par Admin write permission allow nahi hai. Rules update karne honge.':'Save error: '+msg;}
 };
 
