@@ -1053,7 +1053,7 @@ function openProductDetails(id){
  ${variants.length?`<section class="product-detail-info"><strong>${en?"Select Variant":"Variant चुनें"}</strong><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">${variants.map((v,i)=>`<button type="button" class="product-variant-choice" onclick="selectProductVariant(${i})" style="border:${i===0?'2px solid #1765bd':'1px solid #d5dce8'};border-radius:10px;background:${i===0?'#eaf3ff':'#fff'};padding:10px 12px;font-weight:700">${esc(v.label||v.name)}${(v.colour||v.color)?`<br><small style="display:inline-block;margin-top:3px;padding:2px 7px;border-radius:12px;background:#eef2f7;color:#334155">🎨 ${esc(v.colour||v.color)}</small>`:""}<br><small>₹${Number(v.price??p.price??0).toLocaleString("en-IN")}</small></button>`).join("")}</div><div class="muted" style="margin-top:6px">${en?"Selected:":"चुना गया:"} <span id="selectedVariantLabel">${esc(variants[0].label||variants[0].name)}${(variants[0].colour||variants[0].color)?" · "+esc(variants[0].colour||variants[0].color):""}</span></div></section>`:""}
  <div class="product-detail-info"><strong>${en?"Product quantity / size":"मात्रा / साइज़"}:</strong> ${esc(quantity)} ${esc(unit)}</div><div class="product-detail-info"><strong>${en?"Available stock":"उपलब्ध स्टॉक"}:</strong> ${stock} ${esc(stockUnit)}</div>
  ${p.sellerPaused?`<div class="msg error">SHOP TEMPORARILY PAUSED</div>`:stock<=0?`<div class="msg error">OUT OF STOCK</div>`:""}${seller?`<div class="product-detail-info"><strong>${en?"Seller":"विक्रेता"}:</strong> ${esc(seller)}</div>`:""}
- <div class="product-detail-info" style="background:#f4f8ff"><strong>${en?"Check delivery by PIN Code":"PIN Code डालकर डिलीवरी देखें"}</strong><div style="display:flex;gap:8px;margin-top:8px;align-items:stretch;flex-wrap:wrap"><input id="productDeliveryPin" inputmode="numeric" maxlength="6" placeholder="${en?"Enter 6-digit PIN Code":"6 अंकों का PIN Code"}" value="${esc((getSavedDeliveryAddress()||{}).pin||"")}" oninput="if(this.value.replace(/\\D/g,'').length===6)checkProductDeliveryPin()" style="flex:1 1 150px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:9px"><button type="button" onclick="checkProductDeliveryPin()" style="padding:10px 14px;border-radius:9px;background:#1765bd;color:#fff;font-weight:700;white-space:nowrap">${en?"Check Delivery":"Check Delivery"}</button></div><button type="button" onclick="getExactLocation()" style="margin-top:8px;width:100%;padding:10px 12px;border-radius:9px;border:1px solid #1765bd;background:#fff;color:#1765bd;font-weight:700">📍 ${en?"My Current Location":"My Current Location"}</button><div id="productDeliveryPinResult" class="muted" style="margin-top:7px">${en?"Enter PIN Code, select your current location, then tap Check Delivery.":"PIN Code डालें, My Current Location चुनें, फिर Check Delivery दबाएँ।"}</div></div>
+ <div class="product-detail-info" style="background:#f4f8ff"><strong>${en?"Check delivery by PIN Code":"PIN Code डालकर डिलीवरी देखें"}</strong><div style="display:flex;gap:8px;margin-top:8px;align-items:stretch;flex-wrap:wrap"><input id="productDeliveryPin" inputmode="numeric" maxlength="6" placeholder="${en?"Enter 6-digit PIN Code":"6 अंकों का PIN Code"}" value="${esc((getSavedDeliveryAddress()||{}).pin||"")}" oninput="if(this.value.replace(/\\D/g,'').length===6)checkProductDeliveryPin()" style="flex:1 1 150px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:9px"><button type="button" onclick="checkProductDeliveryPin()" style="padding:10px 14px;border-radius:9px;background:#1765bd;color:#fff;font-weight:700;white-space:nowrap">${en?"Check Delivery":"Check Delivery"}</button></div><div id="productDeliveryPinResult" class="muted" style="margin-top:7px">${en?"Enter your 6-digit PIN Code, then tap Check Delivery.":"अपना 6 अंकों का PIN Code डालें, फिर Check Delivery दबाएँ।"}</div></div>
  <div class="product-detail-info"><strong>${en?"Delivery details":"डिलीवरी जानकारी"}:</strong><div id="productDeliveryEstimate" style="margin-top:5px">🚚 ${en?"Estimated delivery date will appear after PIN Code entry.":"PIN Code डालने के बाद अनुमानित डिलीवरी तारीख यहाँ दिखेगी।"}</div>${p.returnPolicy?`<div style="margin-top:5px">↩️ ${en?"Return policy":"रिटर्न नीति"}: ${esc(String(p.returnPolicy).toLowerCase().includes("3 day")?"3 Day Return":p.returnPolicy)}</div>`:""}</div>
  <div class="product-detail-info"><strong>${en?"Ratings & Reviews":"रेटिंग और रिव्यू"}</strong><div style="font-size:20px;font-weight:800;margin:5px 0">⭐ ${getAverageRating(p.id)} / 5 <span class="muted" style="font-size:14px;font-weight:400">(${getRatingCount(p.id)} ${en?"ratings":"रेटिंग"})</span></div>
  ${reviews.length?reviews.slice(0,8).map(r=>`<div style="border-top:1px solid var(--line);padding:9px 0"><strong>⭐ ${Number(r.rating||0)} · ${esc(r.userName||"Customer")}</strong><div style="white-space:pre-wrap;margin-top:4px">${esc(r.text||"")}</div>${Array.isArray(r.photoUrls)&&r.photoUrls.length?`<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px">${r.photoUrls.slice(0,3).map(url=>`<img src="${esc(url)}" alt="Customer review photo" loading="lazy" style="width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">`).join("")}</div>`:""}<small class="muted">${r.date?new Date(r.date).toLocaleDateString("en-IN"):""}</small></div>`).join(""):`<div class="muted">${en?"No written reviews yet.":"अभी कोई लिखित रिव्यू नहीं है।"}</div>`}
@@ -1085,7 +1085,35 @@ function syncProductDetailActionButtons(p,en){
  buy.textContent=en?"Buy Now":"अभी खरीदें";
  if(wish){const saved=wishlistIds.includes(id);wish.textContent=saved?"♥":"♡";wish.classList.toggle("is-saved",saved);wish.setAttribute("aria-label",saved?"Remove from Wishlist":"Add to Wishlist");wish.title=saved?"Remove from Wishlist":"Add to Wishlist";}
 }
-function checkProductDeliveryPin(){
+
+async function modeluxeGeocodeIndianPin(pin){
+ const code=String(pin||"").replace(/\D/g,"");
+ if(!/^\d{6}$/.test(code))throw new Error("कृपया सही 6 अंकों का PIN Code डालें।");
+ if(modeluxePinGeoCache[code])return modeluxePinGeoCache[code];
+ if(modeluxePinGeoInFlight[code])return modeluxePinGeoInFlight[code];
+ const cacheKey="modeluxe_pin_geo_"+code;
+ try{
+  const cached=JSON.parse(mlmVolatileStore.getItem(cacheKey)||"null");
+  if(cached&&Number.isFinite(Number(cached.lat))&&Number.isFinite(Number(cached.lng))){
+   modeluxePinGeoCache[code]={lat:Number(cached.lat),lng:Number(cached.lng),label:cached.label||code};
+   return modeluxePinGeoCache[code];
+  }
+ }catch(e){}
+ modeluxePinGeoInFlight[code]=(async()=>{
+  const url="https://nominatim.openstreetmap.org/search?format=jsonv2&country=India&postalcode="+encodeURIComponent(code)+"&limit=1";
+  const response=await fetch(url,{headers:{"Accept":"application/json"}});
+  if(!response.ok)throw new Error("PIN Code location service अभी उपलब्ध नहीं है।");
+  const data=await response.json(),hit=Array.isArray(data)?data[0]:null;
+  if(!hit||!Number.isFinite(Number(hit.lat))||!Number.isFinite(Number(hit.lon)))throw new Error("इस PIN Code की map location नहीं मिली। PIN Code जाँचें।");
+  const value={lat:Number(hit.lat),lng:Number(hit.lon),label:hit.display_name||code};
+  modeluxePinGeoCache[code]=value;
+  try{mlmVolatileStore.setItem(cacheKey,JSON.stringify(value));}catch(e){}
+  return value;
+ })();
+ try{return await modeluxePinGeoInFlight[code];}
+ finally{delete modeluxePinGeoInFlight[code];}
+}
+async function checkProductDeliveryPin(){
  const input=document.getElementById("productDeliveryPin"),result=document.getElementById("productDeliveryPinResult"),deliveryEstimate=document.getElementById("productDeliveryEstimate");
  if(!input||!result)return;
  const pin=String(input.value||"").replace(/\D/g,"").slice(0,6);input.value=pin;
@@ -1093,39 +1121,36 @@ function checkProductDeliveryPin(){
  if(!/^[0-9]{6}$/.test(pin)){result.textContent=en?"Please enter a valid 6-digit PIN Code.":"कृपया सही 6 अंकों का PIN Code डालें।";result.style.color="#b42318";return;}
  const p=products.find(x=>String(x.id)===String(window.activeProductVariantProductId));
  if(!p){result.textContent=en?"Product information is unavailable.":"प्रोडक्ट की जानकारी उपलब्ध नहीं है।";result.style.color="#b42318";return;}
- const coords=modeluxeGetSelectedDeliveryCoordinates(),eligibility=modeluxeCheckCategoryDelivery(p.category,coords.lat,coords.lng);
- const days=Math.max(1,Number(p.deliveryDays)||5);
- if(eligibility.reason==="settings_error"){
-  result.textContent=en?"Delivery settings could not be read. Please contact the store or try again later.":"Admin की Delivery Settings Firebase से नहीं पढ़ पा रही हैं। Firebase Rules में deliveryAreaSettings की public read permission जाँचें।";
-  result.style.color="#b42318";if(deliveryEstimate)deliveryEstimate.textContent=result.textContent;return;
+ const rule=modeluxeGetCategoryDeliveryRule(p.category),days=Math.max(1,Number(p.deliveryDays)||5);
+ if(["settings_error","settings_loading","category_disabled","rule_missing","invalid_limit"].includes(rule.reason)){
+  const msg=rule.reason==="settings_loading"?"Admin की Delivery Settings लोड हो रही हैं। कृपया थोड़ी देर बाद दोबारा जाँचें।":rule.reason==="category_disabled"?"इस Category की डिलीवरी Admin ने बंद की हुई है।":rule.reason==="rule_missing"||rule.reason==="invalid_limit"?"इस Category की KM सीमा Admin Panel में सेट नहीं है।":"Admin की Delivery Settings Firebase से नहीं पढ़ पा रही हैं।";
+  result.textContent=msg;result.style.color="#b42318";if(deliveryEstimate)deliveryEstimate.textContent=msg;return;
  }
- if(eligibility.reason==="settings_loading"){
-  result.textContent=en?"Delivery settings are loading. Please try again.":"Admin की Delivery Settings लोड हो रही हैं। कृपया थोड़ी देर बाद दोबारा जाँचें।";
-  result.style.color="#b45309";if(deliveryEstimate)deliveryEstimate.textContent=result.textContent;return;
+ if(!rule.local||rule.allIndia){
+  result.textContent="इस Category के लिए All India Delivery चालू है।";result.style.color="#147a45";
+  if(deliveryEstimate)deliveryEstimate.textContent="🚚 अनुमानित डिलीवरी: "+formatEstimatedDelivery(days);return;
  }
- if(eligibility.reason==="category_disabled"){
-  result.textContent=en?"Delivery is disabled for this category by the store.":"इस Category की डिलीवरी Admin ने बंद की हुई है।";
-  result.style.color="#b42318";if(deliveryEstimate)deliveryEstimate.textContent="🚫 "+result.textContent;return;
+ if(rule.reason==="shop_location_missing"){
+  const msg="Admin Panel में पहले Shop Location Map पर Fix करके Save करें।";
+  result.textContent=msg;result.style.color="#b42318";if(deliveryEstimate)deliveryEstimate.textContent=msg;return;
  }
- if(eligibility.reason==="rule_missing"||eligibility.reason==="invalid_limit"){
-  result.textContent=en?"Delivery limit for this category is not configured.":"इस Category की Delivery KM सीमा Admin Panel में सेट नहीं है।";
-  result.style.color="#b42318";if(deliveryEstimate)deliveryEstimate.textContent="🚫 "+result.textContent;return;
+ result.textContent="PIN Code के इलाके की लोकेशन जाँची जा रही है…";result.style.color="#b45309";
+ if(deliveryEstimate)deliveryEstimate.textContent=result.textContent;
+ try{
+  const pinPoint=await modeluxeGeocodeIndianPin(pin);
+  const eligibility=modeluxeCheckCategoryDelivery(p.category,pinPoint.lat,pinPoint.lng);
+  if(eligibility.reason==="shop_location_missing")throw new Error("Admin Panel में Shop Location Fix नहीं है।");
+  if(eligibility.local&&!eligibility.allowed){
+   result.textContent="डिलीवरी उपलब्ध नहीं: इस PIN Code के इलाके की अनुमानित दूरी "+eligibility.distanceKm.toFixed(2)+" KM है, जबकि "+p.category+" की Admin सीमा "+eligibility.maxKm+" KM है।";
+   result.style.color="#b42318";if(deliveryEstimate)deliveryEstimate.textContent="🚫 "+result.textContent;return;
+  }
+  result.textContent="डिलीवरी उपलब्ध है। PIN Code क्षेत्र की अनुमानित दूरी "+eligibility.distanceKm.toFixed(2)+" KM / सीमा "+eligibility.maxKm+" KM।";
+  result.style.color="#147a45";
+  if(deliveryEstimate)deliveryEstimate.textContent="🚚 अनुमानित डिलीवरी: "+formatEstimatedDelivery(days)+" · दूरी PIN Code क्षेत्र के अनुमानित केन्द्र से निकाली गई है, घर के exact पते से नहीं।";
+ }catch(err){
+  result.textContent=err&&err.message||"PIN Code की लोकेशन जाँची नहीं जा सकी।";
+  result.style.color="#b42318";if(deliveryEstimate)deliveryEstimate.textContent=result.textContent;
  }
- if(eligibility.reason==="location_required"){
-  result.textContent=en?"PIN alone cannot verify road distance. Select your current location or choose a point on the map.":"सिर्फ PIN Code से दूरी नहीं जाँची जा सकती। पहले My Current Location या Choose on Map से लोकेशन चुनें।";
-  result.style.color="#b45309";if(deliveryEstimate)deliveryEstimate.textContent="📍 "+result.textContent;return;
- }
- if(eligibility.local&&!eligibility.allowed){
-  result.textContent=en?"Not deliverable: "+eligibility.distanceKm.toFixed(2)+" KM away; category limit is "+eligibility.maxKm+" KM.":"डिलीवरी उपलब्ध नहीं: दुकान से दूरी "+eligibility.distanceKm.toFixed(2)+" KM है, जबकि इस Category की सीमा "+eligibility.maxKm+" KM है।";
-  result.style.color="#b42318";if(deliveryEstimate)deliveryEstimate.textContent="🚫 "+result.textContent;return;
- }
- if(eligibility.local&&eligibility.allowed&&!eligibility.allIndia){
-  result.textContent=en?"Delivery available within the category limit ("+eligibility.distanceKm.toFixed(2)+" / "+eligibility.maxKm+" KM).":"डिलीवरी उपलब्ध है। दूरी "+eligibility.distanceKm.toFixed(2)+" KM / सीमा "+eligibility.maxKm+" KM।";
- }else{
-  result.textContent=en?"PIN Code entered. All-India delivery is enabled for this category.":"PIN Code जाँच लिया गया। इस Category के लिए All India Delivery उपलब्ध है।";
- }
- result.style.color="#147a45";
- if(deliveryEstimate)deliveryEstimate.textContent="🚚 "+(en?"Estimated delivery by ":"अनुमानित डिलीवरी: ")+formatEstimatedDelivery(days)+" · "+(en?"subject to final checkout confirmation.":"अंतिम उपलब्धता Checkout पर भी जाँची जाएगी।");
 }
 function closeProductDetails(){$("productDetailOverlay").classList.add("hidden");document.body.style.overflow=""}
 
@@ -1294,6 +1319,8 @@ function showSection(s){
 }
 // Store service-area centre and category-wise delivery limits from Admin Panel.
 const MODELUXE_SERVICE_CENTRE={lat:28.020199,lng:78.123836};
+let modeluxePinGeoCache={};
+let modeluxePinGeoInFlight={};
 let modeluxeAreaDeliverySettings=null;
 let modeluxeAreaDeliverySettingsReady=false;
 let modeluxeAreaDeliverySettingsError="";
@@ -1305,11 +1332,13 @@ function modeluxeDistanceKm(lat1,lng1,lat2=MODELUXE_SERVICE_CENTRE.lat,lng2=MODE
  const a=Math.sin(dLat/2)**2+Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLng/2)**2;
  return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
 }
-function modeluxeCheckDeliveryRadius(lat,lng,maxKm){
+function modeluxeCheckDeliveryRadius(lat,lng,maxKm,shopLat,shopLng){
  if(lat===""||lng===""||lat===null||lng===null||lat===undefined||lng===undefined)return {allowed:false,reason:"location_required"};
- const distance=modeluxeDistanceKm(Number(lat),Number(lng)),limit=Number(maxKm);
+ if(shopLat===undefined||shopLng===undefined||shopLat===null||shopLng===null)return {allowed:false,reason:"shop_location_missing"};
+ const distance=modeluxeDistanceKm(Number(lat),Number(lng),Number(shopLat),Number(shopLng)),limit=Number(maxKm);
+ if(!Number.isFinite(distance))return {allowed:false,reason:"invalid_location"};
  if(!Number.isFinite(limit)||limit<0)return {allowed:false,reason:"invalid_limit"};
- return {allowed:Number.isFinite(distance)&&distance<=limit,distanceKm:distance,maxKm:limit};
+ return {allowed:distance<=limit,distanceKm:distance,maxKm:limit};
 }
 function modeluxeIsLocalDeliveryCategory(category){
  return ["fast food","fastfood","grocery","fruit","fruits","vegetable","vegetables"].includes(modeluxeNormalizeCategory(category));
@@ -1325,12 +1354,14 @@ function modeluxeGetCategoryDeliveryRule(category){
  if(settings.allIndiaEnabled===true||rule.allIndia===true)return {local:true,allowed:true,allIndia:true,reason:"all_india"};
  const maxKm=Number(rule.maxKm);
  if(!Number.isFinite(maxKm)||maxKm<0)return {local:true,allowed:false,reason:"invalid_limit"};
- return {local:true,allowed:true,allIndia:false,maxKm,reason:"radius"};
+ const shop=settings.shopLocation||{};
+ if(shop.lat==null||shop.lng==null)return {local:true,allowed:false,reason:"shop_location_missing"};
+ return {local:true,allowed:true,allIndia:false,maxKm,shopLocation:{lat:Number(shop.lat),lng:Number(shop.lng)},reason:"radius"};
 }
 function modeluxeCheckCategoryDelivery(category,lat,lng){
  const rule=modeluxeGetCategoryDeliveryRule(category);
  if(!rule.local||rule.allIndia||!rule.allowed)return rule;
- return {...rule,...modeluxeCheckDeliveryRadius(lat,lng,rule.maxKm),local:true};
+ return {...rule,...modeluxeCheckDeliveryRadius(lat,lng,rule.maxKm,rule.shopLocation.lat,rule.shopLocation.lng),local:true};
 }
 function modeluxeGetSelectedDeliveryCoordinates(){
  let lat=$("deliveryLat")?.value||"",lng=$("deliveryLng")?.value||"";
@@ -1343,14 +1374,37 @@ function modeluxeGetSelectedDeliveryCoordinates(){
  }
  return {lat,lng};
 }
-function checkArea(){
+async function checkArea(){
  const pin=$("pincode").value.trim(),msg=$("areaMsg");
  if(!/^[0-9]{6}$/.test(pin)){msg.innerHTML='<div class="notice error">कृपया सही 6 अंकों का PIN Code डालें।</div>';return;}
- const coords=modeluxeGetSelectedDeliveryCoordinates();
- if(!coords.lat||!coords.lng){
-  msg.innerHTML='<div class="notice error">PIN Code जाँच लिया गया। Category की दूरी जाँचने के लिए पहले My Current Location या Choose on Map से लोकेशन चुनें।</div>';return;
+ if(modeluxeAreaDeliverySettingsError){msg.innerHTML='<div class="notice error">Admin की Delivery Settings लोड नहीं हो पाईं। कृपया थोड़ी देर बाद कोशिश करें।</div>';return;}
+ if(!modeluxeAreaDeliverySettingsReady){msg.innerHTML='<div class="notice">Admin की Delivery Settings लोड हो रही हैं…</div>';return;}
+ const categories=["Grocery","Fruits","Vegetables","Fast Food"];
+ const rules=categories.map(category=>({category,rule:modeluxeGetCategoryDeliveryRule(category)}));
+ const needsPinDistance=rules.some(x=>x.rule.local&&!x.rule.allIndia&&x.rule.reason==="radius");
+ let pinPoint=null;
+ if(needsPinDistance){
+  msg.innerHTML='<div class="notice">PIN Code के इलाके की लोकेशन और दुकान से दूरी जाँची जा रही है…</div>';
+  try{pinPoint=await modeluxeGeocodeIndianPin(pin);}
+  catch(err){msg.innerHTML='<div class="notice error">'+esc(err&&err.message||"PIN Code location नहीं मिली।")+'</div>';return;}
  }
- msg.innerHTML='<div class="notice success">लोकेशन सेव है। डिलीवरी उपलब्धता Product Category और Admin की सेट की हुई KM सीमा के अनुसार जाँची जाएगी।</div>';
+ const lines=rules.map(({category,rule})=>{
+  if(rule.reason==="category_disabled")return "🚫 "+category+": Admin ने delivery बंद की है";
+  if(rule.reason==="rule_missing")return "⚠️ "+category+": Admin ने delivery limit सेट नहीं की";
+  if(rule.reason==="shop_location_missing")return "⚠️ "+category+": Admin को पहले Shop Location Fix करनी होगी";
+  if(rule.reason==="settings_error"||rule.reason==="settings_loading")return "⚠️ "+category+": Delivery settings उपलब्ध नहीं हैं";
+  if(rule.allIndia||rule.reason==="all_india")return "✅ "+category+": All India delivery";
+  if(rule.local&&rule.reason==="radius"&&pinPoint){
+   const check=modeluxeCheckCategoryDelivery(category,pinPoint.lat,pinPoint.lng);
+   return check.allowed
+    ? "✅ "+category+": Delivery available · "+check.distanceKm.toFixed(2)+" KM / "+check.maxKm+" KM"
+    : "❌ "+category+": Delivery नहीं है · "+check.distanceKm.toFixed(2)+" KM / limit "+check.maxKm+" KM";
+  }
+  return "— "+category+": उपलब्ध नहीं";
+ });
+ const anyAllowed=rules.some(({rule})=>rule.allIndia||rule.reason==="all_india")||
+  rules.some(({category,rule})=>rule.local&&rule.reason==="radius"&&pinPoint&&modeluxeCheckCategoryDelivery(category,pinPoint.lat,pinPoint.lng).allowed);
+ msg.innerHTML='<div class="notice '+(anyAllowed?'success':'error')+'"><strong>'+(anyAllowed?'इस PIN Code पर कुछ Categories की Delivery उपलब्ध है।':'इस PIN Code पर Local Delivery उपलब्ध नहीं है।')+'</strong><div style="margin-top:7px;white-space:pre-line">'+lines.map(esc).join("\n")+'</div><small class="muted" style="display:block;margin-top:7px">दूरी PIN Code क्षेत्र के अनुमानित केन्द्र से दुकान तक सीधी दूरी है; यह सड़क की दूरी या घर के exact पते की दूरी नहीं है।</small></div>';
 }
 function handleStoreSearch(){
  const query=$("search").value.trim();
@@ -1405,12 +1459,24 @@ $("orderForm").addEventListener("submit",async e=>{
     }
     const localItems=cart.filter(item=>modeluxeIsLocalDeliveryCategory(item.category));
     if(localItems.length){
-      const coords=modeluxeGetSelectedDeliveryCoordinates();
+      let pinPoint=null;
+      const needsPinDistance=localItems.some(item=>{
+        const r=modeluxeGetCategoryDeliveryRule(item.category);
+        return r.local&&!r.allIndia&&r.reason==="radius";
+      });
+      if(needsPinDistance){
+        try{pinPoint=await modeluxeGeocodeIndianPin(pin);}
+        catch(pinError){if(message)message.innerHTML='<div class="notice error">'+esc(pinError&&pinError.message||"PIN Code location not found.")+'</div>';return;}
+      }
       for(const item of localItems){
-        const areaCheck=modeluxeCheckCategoryDelivery(item.category,coords.lat,coords.lng);
+        const areaCheck=modeluxeCheckCategoryDelivery(item.category,pinPoint?pinPoint.lat:"",pinPoint?pinPoint.lng:"");
         const categoryName=String(item.category||"इस Category");
         if(areaCheck.reason==="settings_loading"){
           if(message)message.innerHTML='<div class="notice error">Admin की Category-wise Delivery Settings लोड नहीं हुई हैं। Internet जाँचकर दोबारा कोशिश करें।</div>';
+          return;
+        }
+        if(areaCheck.reason==="shop_location_missing"){
+          if(message)message.innerHTML='<div class="notice error">Admin Panel में Shop Location Fix नहीं की गई है। अभी इस Category का ऑर्डर नहीं लिया जा सकता।</div>';
           return;
         }
         if(areaCheck.reason==="category_disabled"){
@@ -1422,7 +1488,7 @@ $("orderForm").addEventListener("submit",async e=>{
           return;
         }
         if(areaCheck.reason==="location_required"){
-          if(message)message.innerHTML='<div class="notice error">'+esc(categoryName)+' के लिए PIN Code अकेले पर्याप्त नहीं है। पहले My Current Location या Choose on Map से लोकेशन चुनें।</div>';
+          if(message)message.innerHTML='<div class="notice error">'+esc(categoryName)+' का PIN Code location उपलब्ध नहीं हुआ। कृपया PIN Code जाँचें और दोबारा कोशिश करें।</div>';
           return;
         }
         if(areaCheck.local&&!areaCheck.allowed){
@@ -2188,7 +2254,7 @@ function setLanguage(lang){
     noOrders:"You don't have any orders yet. Your orders will appear here after ordering.",
     rate:"Rate this product",home:"Home",cart:"Cart",navAccount:"Account",
     heroTitle:"Your Choice, Your Store",heroText:"Find your favourite products on ModeLuxe Mart and prepare your order.",
-    deliveryTitle:"📍 Check Delivery Availability",deliveryText:"Delivery availability is checked using your selected PIN Code.",
+    deliveryTitle:"📍 Check Delivery Availability",deliveryText:"Enter your 6-digit PIN Code to calculate delivery distance from the shop location fixed by Admin.",
     pinPlaceholder:"Enter your 6-digit PIN Code",check:"Check",all:"All Products",allCategory:"All",
     addCart:"Add to Cart",buy:"Buy Now",emptyCart:"Your cart is empty.",total:"Total",
     checkout:"Enter Order Details",continue:"Continue Shopping",checkoutTitle:"Delivery & Order",
@@ -2212,7 +2278,7 @@ function setLanguage(lang){
     noOrders:"अभी कोई ऑर्डर नहीं है। ऑर्डर करने के बाद यहाँ दिखाई देगा।",
     rate:"इस प्रोडक्ट को रेट करें",home:"Home",cart:"Cart",navAccount:"Account",
     heroTitle:"Your Choice, Your Store",heroText:"Find your favourite products on ModeLuxe Mart and prepare your order.",
-    deliveryTitle:"📍 Check Delivery Availability",deliveryText:"Delivery availability is checked using your selected PIN Code.",
+    deliveryTitle:"📍 Check Delivery Availability",deliveryText:"Admin द्वारा Fix की गई Shop Location से PIN Code के क्षेत्र की दूरी निकाली जाएगी।",
     pinPlaceholder:"Enter your 6-digit PIN Code",check:"Check",all:"All Products",allCategory:"सभी",
     addCart:"कार्ट में जोड़ें",buy:"खरीदें",emptyCart:"आपका कार्ट खाली है।",total:"Total",
     checkout:"Enter Order Details",continue:"Continue Shopping",checkoutTitle:"Delivery & Order",
