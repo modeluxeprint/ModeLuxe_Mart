@@ -966,6 +966,35 @@ button.cart-added:disabled{opacity:1!important;}
   .product-image-wrap{aspect-ratio:1 / 1!important}
 }
 </style>
+
+<style id="desktop-header-logo-search-alignment-fix">
+/* Desktop only: remove the oversized minimum image height that pushed the
+   artwork's ModeLuxe Mart wordmark below the search field. Mobile is untouched. */
+@media (min-width: 601px) {
+  .top.header-banner > .topinner.banner-inner {
+    height: clamp(112px, 12.5vw, 150px) !important;
+    min-height: 0 !important;
+    max-height: 150px !important;
+    overflow: hidden !important;
+  }
+  .top.header-banner > .topinner.banner-inner > #storeHeaderBannerImage,
+  .top.header-banner > .topinner.banner-inner > .header-banner-image {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    aspect-ratio: auto !important;
+    object-fit: fill !important;
+    margin: 0 !important;
+  }
+  .top.header-banner > .topinner.banner-inner > .banner-search {
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+  }
+}
+</style>
+
 </head>
 <body>
 <header class="top header-banner"><div class="topinner banner-inner">
