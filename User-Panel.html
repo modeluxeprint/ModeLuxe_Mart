@@ -1055,6 +1055,83 @@ button.cart-added:disabled{opacity:1!important;}
 }
 </style>
 
+
+<style id="desktop-header-restore-final">
+@media (min-width: 900px) {
+  header.top.header-banner {
+    background: #000 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  header.top.header-banner > .topinner.banner-inner {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+    height: clamp(125px, 15vw, 190px) !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    background: #000 !important;
+    line-height: normal !important;
+    box-sizing: border-box !important;
+  }
+
+  header.top.header-banner > .topinner.banner-inner > img#storeHeaderBannerImage {
+    position: absolute !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    object-fit: contain !important;
+    object-position: center center !important;
+    transform: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  header.top.header-banner > .topinner.banner-inner > .banner-search {
+    position: absolute !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    line-height: normal !important;
+  }
+
+  header.top.header-banner > nav.mainnav {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: clamp(24px, 4vw, 64px) !important;
+    min-height: 56px !important;
+    height: auto !important;
+    line-height: 1.25 !important;
+    padding: 0 18px !important;
+    box-sizing: border-box !important;
+  }
+
+  header.top.header-banner > nav.mainnav button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+    min-height: 52px !important;
+    height: auto !important;
+    line-height: 1.25 !important;
+    white-space: nowrap !important;
+    transform: none !important;
+  }
+}
+</style>
+
 </head>
 <body>
 <header class="top header-banner"><div class="topinner banner-inner">
