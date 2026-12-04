@@ -671,6 +671,77 @@ button.cart-added:disabled{opacity:1!important;}
 .top.header-banner{background:#f4c22d!important}
 </style>
 
+
+<style id="modeluxe-welcome-banner-card-slide-design">
+/* Welcome banner: white rounded card with a soft, raised shadow. */
+#storeWelcomeHero,
+#storeWelcomeHero.has-custom-banner{
+  display:block!important;
+  position:relative!important;
+  box-sizing:border-box!important;
+  width:calc(100% - 32px)!important;
+  max-width:1200px!important;
+  aspect-ratio:1.54 / 1!important;
+  height:auto!important;
+  min-height:0!important;
+  margin:18px auto 26px!important;
+  padding:0!important;
+  overflow:hidden!important;
+  border:1px solid rgba(20,35,50,.12)!important;
+  border-radius:28px!important;
+  background:#fff!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.24),0 3px 9px rgba(0,0,0,.12)!important;
+}
+#storeWelcomeHero .store-welcome-banner-image,
+#storeWelcomeHero .store-welcome-banner-video{
+  position:absolute!important;
+  inset:0!important;
+  display:block;
+  width:100%!important;
+  height:100%!important;
+  max-height:none!important;
+  margin:0!important;
+  object-fit:cover!important;
+  object-position:center!important;
+  border-radius:inherit!important;
+  background:#fff!important;
+  z-index:1;
+}
+#storeWelcomeHero .hidden{display:none!important}
+#storeWelcomeHero .welcome-slide-enter{
+  animation:modeluxeWelcomeSlideInLeft .48s cubic-bezier(.22,.75,.25,1) both!important;
+  z-index:2!important;
+}
+#storeWelcomeHero .welcome-slide-out{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  border-radius:inherit!important;
+  animation:modeluxeWelcomeSlideOutLeft .48s cubic-bezier(.22,.75,.25,1) both!important;
+}
+@keyframes modeluxeWelcomeSlideInLeft{
+  from{transform:translateX(100%)}
+  to{transform:translateX(0)}
+}
+@keyframes modeluxeWelcomeSlideOutLeft{
+  from{transform:translateX(0)}
+  to{transform:translateX(-100%)}
+}
+#storeWelcomeHero #storeWelcomeBannerDots{
+  position:absolute!important;
+  left:0!important;
+  right:0!important;
+  bottom:12px!important;
+  z-index:5!important;
+}
+@media(prefers-reduced-motion:reduce){
+  #storeWelcomeHero .welcome-slide-enter,
+  #storeWelcomeHero .welcome-slide-out{animation-duration:.01ms!important}
+}
+</style>
+
 </head>
 <body>
 <header class="top header-banner"><div class="topinner banner-inner">
@@ -1731,23 +1802,55 @@ function updateWelcomeBannerDots(){
   welcomeBannerSlides.forEach((slide,i)=>{const dot=document.createElement('button');dot.type='button';dot.setAttribute('aria-label','Show welcome slide '+(i+1));dot.style.cssText='width:8px;height:8px;border:0;border-radius:50%;padding:0;background:'+(i===welcomeBannerIndex?'#ffd166':'#ffffff77')+';cursor:pointer';dot.onclick=()=>showWelcomeBannerSlide(i);dots.appendChild(dot);});
   dots.classList.toggle('hidden',welcomeBannerSlides.length<2);
 }
+function addWelcomeSlideLeftTransition(hero,activeMedia){
+  if(!hero||!activeMedia)return;
+  const oldSlide=activeMedia.cloneNode(true);
+  oldSlide.removeAttribute('id');
+  oldSlide.classList.remove('hidden','welcome-slide-enter','welcome-slide-out');
+  oldSlide.classList.add('welcome-slide-out');
+  oldSlide.style.pointerEvents='none';
+  oldSlide.style.zIndex='3';
+  if(oldSlide.tagName==='VIDEO'){
+    oldSlide.muted=true;
+    oldSlide.pause();
+    try{oldSlide.currentTime=activeMedia.currentTime||0;}catch(e){}
+    oldSlide.removeAttribute('autoplay');
+    oldSlide.removeAttribute('controls');
+  }
+  hero.appendChild(oldSlide);
+  oldSlide.addEventListener('animationend',()=>oldSlide.remove(),{once:true});
+}
 async function showWelcomeBannerSlide(index){
   const img=document.getElementById('storeWelcomeBannerImage'),video=document.getElementById('storeWelcomeBannerVideo'),hero=document.getElementById('storeWelcomeHero');
   if(!hero||!welcomeBannerSlides.length)return;
   const nextIndex=(index+welcomeBannerSlides.length)%welcomeBannerSlides.length,slide=welcomeBannerSlides[nextIndex],token=++welcomeBannerPreloadToken;
   const loaded=await preloadStorefrontMedia(slide);
   if(token!==welcomeBannerPreloadToken||!loaded)return;
+
+  const activeMedia=img&&!img.classList.contains('hidden')?img:(video&&!video.classList.contains('hidden')?video:null);
+  const shouldAnimate=!!activeMedia&&nextIndex!==welcomeBannerIndex;
+  if(shouldAnimate)addWelcomeSlideLeftTransition(hero,activeMedia);
+
   welcomeBannerIndex=nextIndex;
   const isVideo=slide.mediaType==='video';
+  let incoming;
   if(isVideo){
     if(video.getAttribute('src')!==slide.imageUrl){video.pause();video.src=slide.imageUrl;video.load();}
     video.classList.remove('hidden');img.classList.add('hidden');img.removeAttribute('src');
     video.muted=true;video.loop=true;video.autoplay=true;video.playsInline=true;video.onclick=()=>openStorefrontBanner('hero');video.style.cursor=slide.linkUrl?'pointer':'default';
+    incoming=video;
     const playPromise=video.play();if(playPromise&&playPromise.catch)playPromise.catch(()=>{});
   }else{
     video.pause();video.removeAttribute('src');video.load();video.classList.add('hidden');video.onclick=null;
     if(img.getAttribute('src')!==slide.imageUrl)img.src=slide.imageUrl;
     img.classList.remove('hidden');img.onclick=()=>openStorefrontBanner('hero');img.style.cursor=slide.linkUrl?'pointer':'default';
+    incoming=img;
+  }
+  if(shouldAnimate&&incoming){
+    incoming.classList.remove('welcome-slide-enter');
+    void incoming.offsetWidth;
+    incoming.classList.add('welcome-slide-enter');
+    incoming.addEventListener('animationend',()=>incoming.classList.remove('welcome-slide-enter'),{once:true});
   }
   storefrontBannerClickLinks.hero=slide.linkUrl||'';
   hero.classList.add('has-custom-banner');hero.classList.remove('banner-pending');
