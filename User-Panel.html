@@ -742,6 +742,96 @@ button.cart-added:disabled{opacity:1!important;}
 }
 </style>
 
+
+<style id="modeluxe-welcome-card-final-override">
+/* Remove the legacy blue swoosh inherited from the old generic .hero design. */
+#storeWelcomeHero.hero::before,
+#storeWelcomeHero.hero::after,
+#storeWelcomeHero::before,
+#storeWelcomeHero::after{
+  content:none!important;
+  display:none!important;
+  border:0!important;
+  box-shadow:none!important;
+  background:none!important;
+  animation:none!important;
+}
+
+/* White raised card matching the supplied reference. */
+#storeWelcomeHero,
+#storeWelcomeHero.hero,
+#storeWelcomeHero.has-custom-banner{
+  display:block!important;
+  position:relative!important;
+  box-sizing:border-box!important;
+  width:calc(100% - 32px)!important;
+  max-width:1200px!important;
+  aspect-ratio:1.54 / 1!important;
+  height:auto!important;
+  min-height:0!important;
+  block-size:auto!important;
+  margin:18px auto 26px!important;
+  padding:10px!important;
+  overflow:hidden!important;
+  border:1px solid #e5e7eb!important;
+  border-radius:30px!important;
+  background:#fff!important;
+  color:inherit!important;
+  box-shadow:0 14px 30px rgba(0,0,0,.25),0 4px 10px rgba(0,0,0,.12)!important;
+  text-align:initial!important;
+}
+
+/* Media sits inside the white card instead of covering its frame. */
+#storeWelcomeHero > .store-welcome-banner-image,
+#storeWelcomeHero > .store-welcome-banner-video,
+#storeWelcomeHero > .welcome-slide-out{
+  position:absolute!important;
+  inset:10px!important;
+  display:block;
+  width:calc(100% - 20px)!important;
+  height:calc(100% - 20px)!important;
+  max-height:none!important;
+  margin:0!important;
+  object-fit:cover!important;
+  object-position:center!important;
+  border:0!important;
+  border-radius:21px!important;
+  background:#fff!important;
+  z-index:1;
+}
+#storeWelcomeHero > .hidden{display:none!important}
+#storeWelcomeHero > .welcome-slide-enter{
+  animation:modeluxeWelcomeSlideInLeft .48s cubic-bezier(.22,.75,.25,1) both!important;
+  z-index:2!important;
+}
+#storeWelcomeHero > .welcome-slide-out{
+  animation:modeluxeWelcomeSlideOutLeft .48s cubic-bezier(.22,.75,.25,1) both!important;
+  z-index:3!important;
+  pointer-events:none!important;
+}
+#storeWelcomeHero #storeWelcomeBannerDots{
+  position:absolute!important;
+  left:10px!important;
+  right:10px!important;
+  bottom:17px!important;
+  z-index:6!important;
+  margin:0!important;
+  padding:0!important;
+  background:transparent!important;
+}
+@media(min-width:768px){
+  #storeWelcomeHero,
+  #storeWelcomeHero.hero,
+  #storeWelcomeHero.has-custom-banner{
+    aspect-ratio:1.9 / 1!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #storeWelcomeHero > .welcome-slide-enter,
+  #storeWelcomeHero > .welcome-slide-out{animation-duration:.01ms!important}
+}
+</style>
+
 </head>
 <body>
 <header class="top header-banner"><div class="topinner banner-inner">
