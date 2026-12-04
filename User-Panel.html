@@ -485,6 +485,12 @@ button.cart-added:disabled{opacity:1!important;}
 #accountSection #authStatus.hidden,#accountSection #authMsg.hidden{display:none!important}
 </style>
 <style id="storefront-dynamic-banner-styles">
+/* Startup paint: branded placeholders remain visible while Firebase responds. */
+.top.header-banner{background:#f4c22d!important}
+.topinner.banner-inner{background-color:#f4c22d!important}
+#storeHeaderBannerImage{display:block!important;min-height:clamp(88px,19.14vw,294px)!important;background:#f4c22d!important;visibility:visible!important}
+#storeWelcomeHero{background:linear-gradient(115deg,#e8f2ff 0%,#dceaff 48%,#edf5ff 100%)!important}
+
 /* Keep the banner areas painted from the first frame; never collapse to white while Firebase connects. */
 .top.header-banner{background:#f4c22d!important;min-height:0!important}
 .topinner.banner-inner{background-color:#f4c22d!important}
@@ -1701,23 +1707,71 @@ async function applyStorefrontBanners(data,fromLocalCache=false){
   const signature=JSON.stringify({header:h,hero:v});
   if(signature===storefrontBannerSignature)return;
   const token=++welcomeBannerPreloadToken;
-  await Promise.all([h.imageUrl?preloadStorefrontMedia({imageUrl:h.imageUrl,mediaType:'image'}):Promise.resolve(null),nextSlides.length?preloadStorefrontMedia(nextSlides[0]):Promise.resolve(null)]);
-  if(token!==welcomeBannerPreloadToken)return;
   storefrontBannerSignature=signature;
   const headerImg=document.getElementById('storeHeaderBannerImage');
+  const hero=document.getElementById('storeWelcomeHero');
+  const heroImg=document.getElementById('storeWelcomeBannerImage');
+  const heroVideo=document.getElementById('storeWelcomeBannerVideo');
+
+  // Paint the cached/current banner URLs immediately. Do not wait for a separate
+  // preload request before assigning the visible elements: that delay caused the
+  // white header and missing welcome banner during startup.
   storefrontBannerClickLinks.header=h.linkUrl||'';
   if(headerImg&&h.imageUrl){
     if(headerImg.getAttribute('src')!==h.imageUrl)headerImg.src=h.imageUrl;
-    headerImg.onclick=()=>openStorefrontBanner('header');headerImg.style.cursor=h.linkUrl?'pointer':'default';headerImg.style.visibility='visible';
-  }else if(headerImg){headerImg.onclick=null;headerImg.removeAttribute('src');headerImg.style.cursor='default';headerImg.style.visibility='hidden';}
-  const hero=document.getElementById('storeWelcomeHero'),heroImg=document.getElementById('storeWelcomeBannerImage'),heroVideo=document.getElementById('storeWelcomeBannerVideo');
+    headerImg.onclick=()=>openStorefrontBanner('header');
+    headerImg.style.cursor=h.linkUrl?'pointer':'default';
+    headerImg.style.visibility='visible';
+  }else if(headerImg){
+    headerImg.onclick=null;
+    headerImg.removeAttribute('src');
+    headerImg.style.cursor='default';
+    headerImg.style.visibility='hidden';
+  }
+
   if(welcomeBannerTimer){clearInterval(welcomeBannerTimer);welcomeBannerTimer=null;}
   welcomeBannerSlides=nextSlides.map(x=>({...x,mediaType:x.mediaType||(/\\.(mp4|webm)(?:[?#].*)?$/i.test(x.imageUrl||'')?'video':'image')}));
   if(hero&&welcomeBannerSlides.length){
-    await showWelcomeBannerSlide(0);
-    if(welcomeBannerSlides.length>1){const delay=Math.max(2500,Number(v.intervalMs)||5000);welcomeBannerTimer=setInterval(()=>showWelcomeBannerSlide(welcomeBannerIndex+1),delay);}
+    const first=welcomeBannerSlides[0];
+    welcomeBannerIndex=0;
+    storefrontBannerClickLinks.hero=first.linkUrl||'';
+    if(first.mediaType==='video'){
+      if(heroVideo){
+        if(heroVideo.getAttribute('src')!==first.imageUrl){heroVideo.src=first.imageUrl;heroVideo.load();}
+        heroVideo.classList.remove('hidden');
+        heroVideo.muted=true;heroVideo.loop=true;heroVideo.autoplay=true;heroVideo.playsInline=true;
+        heroVideo.onclick=()=>openStorefrontBanner('hero');
+        const play=heroVideo.play();if(play&&play.catch)play.catch(()=>{});
+      }
+      if(heroImg)heroImg.classList.add('hidden');
+    }else{
+      if(heroImg){
+        if(heroImg.getAttribute('src')!==first.imageUrl)heroImg.src=first.imageUrl;
+        heroImg.classList.remove('hidden');
+        heroImg.onclick=()=>openStorefrontBanner('hero');
+        heroImg.style.cursor=first.linkUrl?'pointer':'default';
+      }
+      if(heroVideo){heroVideo.pause();heroVideo.classList.add('hidden');}
+    }
+    hero.classList.add('has-custom-banner');
+    hero.classList.remove('banner-pending');
+    updateWelcomeBannerDots();
+    // Decode/preload after the visible DOM has already received its source.
+    Promise.all([
+      h.imageUrl?preloadStorefrontMedia({imageUrl:h.imageUrl,mediaType:'image'}):Promise.resolve(null),
+      preloadStorefrontMedia(first)
+    ]).then(()=>{
+      if(token!==welcomeBannerPreloadToken)return;
+      // Re-apply first slide through the normal player only after it is already
+      // visible, so the slider's cache is warm and no empty interval is shown.
+      if(welcomeBannerSlides.length>1){
+        const delay=Math.max(2500,Number(v.intervalMs)||5000);
+        welcomeBannerTimer=setInterval(()=>showWelcomeBannerSlide(welcomeBannerIndex+1),delay);
+      }
+    }).catch(err=>console.warn('Banner preload skipped:',err));
   }else if(hero&&heroImg&&heroVideo){
-    hero.classList.remove('has-custom-banner');hero.classList.remove('banner-pending');
+    hero.classList.remove('has-custom-banner');
+    hero.classList.remove('banner-pending');
     heroImg.removeAttribute('src');heroImg.classList.add('hidden');heroImg.onclick=null;
     heroVideo.pause();heroVideo.removeAttribute('src');heroVideo.load();heroVideo.classList.add('hidden');heroVideo.onclick=null;
     storefrontBannerClickLinks.hero='';
