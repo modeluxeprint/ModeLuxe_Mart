@@ -603,46 +603,53 @@ button.cart-added:disabled{opacity:1!important;}
   transition:transform .16s ease,opacity .16s ease
 }
 #mlmPullRefreshIndicator.visible{transform:translate(-50%,0);opacity:1}
+#mlmPullRefreshIndicator{white-space:nowrap;min-width:118px;text-align:center;z-index:200000}
 </style>
 <script id="modeluxe-pull-down-to-refresh">
 (function(){
   if(window.__mlmPullRefreshInstalled)return;
   window.__mlmPullRefreshInstalled=true;
   let startY=0,armed=false,pulling=false;
-  const threshold=92;
+  const threshold=88;
   const indicator=document.createElement('div');
   indicator.id='mlmPullRefreshIndicator';
-  indicator.textContent='↓ Refresh ke liye chhodein';
-  document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(indicator);});
-  if(document.body&&!document.getElementById(indicator.id))document.body.appendChild(indicator);
+  indicator.textContent='↓ Refresh ke liye neeche kheecho';
+  function attach(){if(document.body&&!document.getElementById(indicator.id))document.body.appendChild(indicator);}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach,{once:true});else attach();
+
+  // Stop the browser's native full-page pull-to-refresh; this page uses a soft sync.
+  document.documentElement.style.overscrollBehaviorY='contain';
+  if(document.body)document.body.style.overscrollBehaviorY='contain';
+
   function atTop(){
-    const modal=document.querySelector('.product-detail-overlay:not(.hidden)');
+    const modal=document.querySelector('.product-detail-overlay:not(.hidden),#productDetailOverlay:not(.hidden)');
     if(modal){
       const scroller=modal.querySelector('.product-detail-scroll');
-      return !!scroller && scroller.scrollTop<=0;
+      if(scroller)return scroller.scrollTop<=0;
     }
     return (window.scrollY||document.documentElement.scrollTop||0)<=0;
   }
   document.addEventListener('touchstart',function(e){
     if(e.touches.length!==1){armed=false;return;}
-    startY=e.touches[0].clientY;
-    armed=atTop();
-    pulling=false;
+    startY=e.touches[0].clientY;armed=atTop();pulling=false;
   },{passive:true});
   document.addEventListener('touchmove',function(e){
     if(!armed||e.touches.length!==1)return;
     const delta=e.touches[0].clientY-startY;
-    if(delta>12&&atTop()){
+    if(delta>8&&atTop()){
       pulling=true;
+      if(e.cancelable)e.preventDefault();
       indicator.classList.add('visible');
       indicator.textContent=delta>=threshold?'↑ Refresh karne ke liye chhodein':'↓ Refresh ke liye neeche kheecho';
     }else if(delta<0){pulling=false;indicator.classList.remove('visible');}
-  },{passive:true});
+  },{passive:false});
   document.addEventListener('touchend',function(e){
-    if(armed&&pulling&&e.changedTouches.length&&e.changedTouches[0].clientY-startY>=threshold){
+    const delta=e.changedTouches.length?e.changedTouches[0].clientY-startY:0;
+    if(armed&&pulling&&delta>=threshold){
       indicator.textContent='Refreshing…';
       indicator.classList.add('visible');
-      window.location.reload();
+      if(typeof window.modeluxeSoftRefresh==='function')window.modeluxeSoftRefresh();
+      else {indicator.textContent='Connection ready nahi hai';setTimeout(()=>indicator.classList.remove('visible'),900);}
     }else indicator.classList.remove('visible');
     armed=false;pulling=false;startY=0;
   },{passive:true});
@@ -3493,5 +3500,44 @@ $("year").textContent=new Date().getFullYear();categories();renderProducts();sta
   .hero>button{margin:0 auto!important;}
 }
 </style>
+
+<script id="modeluxe-soft-refresh-sync">
+(function(){
+  let running=false;
+  const paths=['sellerProducts','storefrontBanners','deliverySettings','deliveryAreaSettings','productRatings','productReviews'];
+  function show(message,success){
+    const el=document.getElementById('mlmPullRefreshIndicator');
+    if(!el)return;
+    el.textContent=message;
+    el.classList.add('visible');
+    if(success){
+      setTimeout(()=>el.classList.remove('visible'),850);
+    }else{
+      setTimeout(()=>el.classList.remove('visible'),1800);
+    }
+  }
+  window.modeluxeSoftRefresh=async function(){
+    if(running)return;
+    running=true;
+    show('Refreshing…',false);
+    try{
+      if(!window.MLM_CART_DB)throw new Error('Firebase connection unavailable');
+      const database=window.MLM_CART_DB;
+      if(typeof database.goOnline==='function')database.goOnline();
+
+      // Existing Firebase value listeners remain attached. They update only when
+      // server data actually changes, so unchanged product cards/media are not rebuilt.
+      await Promise.all(paths.map(path=>database.ref(path).once('value')));
+      show('✓ Updated',true);
+    }catch(error){
+      console.warn('ModeLuxe soft refresh:',error&&error.message||error);
+      show('Connection slow — try again',false);
+    }finally{
+      running=false;
+    }
+  };
+})();
+</script>
+
 </body>
 </html>
