@@ -342,6 +342,16 @@ window.mlmVolatileStore = (() => {
 <div class="field"><label for="stock">Stock Quantity *</label><input id="stock" type="number" min="0" step="0.01" required value="0"></div>
 <div class="field"><label for="stockUnit">Stock Unit *</label><select id="stockUnit" required><option value="Piece">Piece</option><option value="kg">Kilogram (kg)</option><option value="Gram">Gram</option><option value="Quintal">Quintal</option><option value="Ton">Ton</option><option value="Dozen">Dozen</option><option value="Pack">Pack</option><option value="Box">Box</option><option value="Plate">Plate</option><option value="Bottle">Bottle</option><option value="Litre">Litre</option><option value="ml">ml</option><option value="Set">Set</option><option value="Pair">Pair</option></select></div>
 <div class="field full"><label for="imageFile">Product Photos (multiple select kar sakte hain)</label><input id="imageFile" type="file" accept="image/*" multiple><div id="imagePreviewWrap" class="hidden" style="margin-top:10px"><div id="imagePreviewGallery" style="display:flex;flex-wrap:wrap;gap:9px"></div></div><span class="hint">Har photo maximum 8 MB. Ek product ki kai photos select karein. Edit karte waqt bina nayi photo select kiye purani photos bani rahengi; nayi photos select karne par gallery replace hogi.</span></div>
+<div class="field full" style="border:1px solid var(--line);border-radius:12px;padding:12px;background:#f8fbff">
+ <b style="display:block;margin-bottom:9px;color:var(--navy)">🎬 Product Video (optional)</b>
+ <label for="productVideoUrl">Video URL (direct MP4 / WebM link)</label><input id="productVideoUrl" type="url" maxlength="1200" placeholder="https://example.com/product-video.mp4">
+ <span class="hint">Sirf direct video file ka URL dalein. YouTube page/share link listing autoplay ke liye compatible nahi hai.</span>
+ <div class="divider"></div><label for="productVideoFile">Ya phone se video upload karein</label>
+ <input id="productVideoFile" type="file" accept="video/mp4,video/webm,.mp4,.webm">
+ <span class="hint">MP4 / WebM · maximum 50 MB · 30 second tak ki compressed video recommended.</span>
+ <div id="productVideoPreviewWrap" class="hidden" style="margin-top:10px"><video id="productVideoPreview" controls playsinline muted preload="metadata" style="width:100%;max-width:320px;max-height:220px;background:#0f172a;border-radius:10px"></video><div id="productVideoPreviewLabel" class="hint" style="margin-top:5px"></div></div>
+ <label style="display:flex;align-items:center;gap:7px;margin-top:10px;color:#991b1b"><input id="removeProductVideo" type="checkbox" style="width:auto"> Existing video remove karein</label>
+</div>
 <div class="field full hidden" id="variantField"><label for="variantLines">Product Variants (optional)</label><textarea id="variantLines" rows="4" maxlength="3000" placeholder="128 GB + 4 GB | 14999 | Blue&#10;128 GB + 6 GB | 15999 | Black"></textarea><span class="hint">Har line mein Variant Name | Price | Colour likhein. Example: 128 GB + 4 GB | 14999 | Blue. Colour optional hai; purana format Variant Name | Price bhi chalega. Har variant alag line mein likhein. Sabhi variants ke liye upar diya gaya Stock Quantity common rahega.</span></div>
 <div class="field"><label for="brand">Brand (optional)</label><input id="brand" maxlength="80" placeholder="Brand name"></div>
 <div class="field"><label for="deliveryDays">Estimated Delivery (days)</label><input id="deliveryDays" type="number" min="1" max="30" value="5" placeholder="5"><span class="hint">Customer ko tentative delivery estimate dikhaya jayega.</span></div>
@@ -437,6 +447,19 @@ async function uploadImageToR2(file){
     throw new Error(detail);
   }
   return result.url;
+}
+async function uploadVideoToR2(file){
+ if(!currentUser)throw new Error("Pehle seller login karein.");
+ if(!file)throw new Error("Video select karein.");
+ const allowed=["video/mp4","video/webm"],ext=(file.name||"").toLowerCase().split(".").pop();
+ if(!allowed.includes(file.type)&&!["mp4","webm"].includes(ext))throw new Error("Sirf MP4 ya WebM video upload karein.");
+ if(file.size>50*1024*1024)throw new Error("Video 50 MB se chhoti rakhein.");
+ const token=await currentUser.getIdToken(true),form=new FormData();form.append("file",file,file.name||"product-video.mp4");
+ let res;try{res=await fetch(R2_UPLOAD_URL,{method:"POST",mode:"cors",cache:"no-store",credentials:"omit",headers:{"Authorization":"Bearer "+token},body:form});}
+ catch(error){throw new Error("Video upload Worker tak nahi pahunchi: "+(error&&error.message||error));}
+ const result=await res.json().catch(()=>({}));
+ if(!res.ok||!result.success||!result.url)throw new Error(result.error||("Video upload failed (HTTP "+res.status+"). Worker par video upload permission/size limit check karein."));
+ return result.url;
 }
 
 auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(e=>console.error("Auth persistence setup failed:",e));
@@ -1420,7 +1443,7 @@ function renderMyProducts(){
   return matchesFilter&&[id,p.name,p.category,p.description].join(" ").toLowerCase().includes(q);
  }).sort((a,b)=>String((a[1]||{}).name||"").localeCompare(String((b[1]||{}).name||"")));
  $("myProductsHeading").textContent=sellerProductFilterTitles[sellerProductFilter]||"My Products";
- $("myProductsList").innerHTML=list.length?list.map(([id,p0])=>{const p=p0||{},img=p.imageUrl||p.image||"";return `<article class="product">${img?`<img src="${esc(img)}" alt="">`:`<div style="width:86px;height:100px;background:#eff6ff;border-radius:9px;display:grid;place-items:center">📦</div>`}<div><h3>${esc(p.name||"Product")}</h3><div class="meta">${esc(p.category||"Other")} · ${esc(p.quantity||"1")} ${esc(p.unit||"Piece")}</div><div style="font-weight:800;color:var(--blue);margin:4px 0">₹${Number(p.price||0).toLocaleString("en-IN")}</div><div class="meta">Stock: ${Number(p.stock||0)} ${esc(p.stockUnit||p.unit||"Piece")} · ${isSellerProductUnpublished(p)?"Not published":"Published"}</div>${isSellerProductUnpublished(p)?'<div class="msg" style="margin:7px 0;font-weight:800">UNPUBLISHED · Customer store par visible nahi hai</div>':(Number(p.stock||0)<=0?'<div class="msg error" style="margin:7px 0;font-weight:800">OUT OF STOCK · Customer store par product dikhega, order nahi hoga</div>':'')}<div class="actions"><button class="secondary" onclick="editProduct('${esc(id)}')">Edit</button><button class="secondary" onclick="togglePublish('${esc(id)}')">${isSellerProductUnpublished(p)?"Publish":"Unpublish"}</button><button class="danger" onclick="deleteProduct('${esc(id)}')">Delete</button></div></div></article>`}).join(""):'<div class="msg">Is category mein abhi koi product nahi hai.</div>';
+ $("myProductsList").innerHTML=list.length?list.map(([id,p0])=>{const p=p0||{},img=p.imageUrl||p.image||"";return `<article class="product">${img?`<img src="${esc(img)}" alt="">`:`<div style="width:86px;height:100px;background:#eff6ff;border-radius:9px;display:grid;place-items:center">📦</div>`}<div><h3>${esc(p.name||"Product")}</h3><div class="meta">${esc(p.category||"Other")} · ${esc(p.quantity||"1")} ${esc(p.unit||"Piece")}${(p.videoUrl||p.videoURL||p.productVideoUrl||p.productVideo||p.videoLink||p.video)?" · 🎬 Video added":""}</div><div style="font-weight:800;color:var(--blue);margin:4px 0">₹${Number(p.price||0).toLocaleString("en-IN")}</div><div class="meta">Stock: ${Number(p.stock||0)} ${esc(p.stockUnit||p.unit||"Piece")} · ${isSellerProductUnpublished(p)?"Not published":"Published"}</div>${isSellerProductUnpublished(p)?'<div class="msg" style="margin:7px 0;font-weight:800">UNPUBLISHED · Customer store par visible nahi hai</div>':(Number(p.stock||0)<=0?'<div class="msg error" style="margin:7px 0;font-weight:800">OUT OF STOCK · Customer store par product dikhega, order nahi hoga</div>':'')}<div class="actions"><button class="secondary" onclick="editProduct('${esc(id)}')">Edit</button><button class="secondary" onclick="togglePublish('${esc(id)}')">${isSellerProductUnpublished(p)?"Publish":"Unpublish"}</button><button class="danger" onclick="deleteProduct('${esc(id)}')">Delete</button></div></div></article>`}).join(""):'<div class="msg">Is category mein abhi koi product nahi hai.</div>';
  $("productsMsg").textContent=list.length?list.length+" product(s)":"Is category mein koi product nahi hai.";
 }
 $("productSearch").oninput=renderMyProducts;
@@ -1485,7 +1508,7 @@ function updateVariantFieldVisibility(){
 }
 $("category").addEventListener("change",updateVariantFieldVisibility);
 updateVariantFieldVisibility();
-function resetProductForm(){$("productForm").reset();updateVariantFieldVisibility();$("productId").value="";$("quantity").value="1";$("stock").value="0";if($("variantLines"))$("variantLines").value="";if($("specifications"))$("specifications").value="";if($("brand"))$("brand").value="";if($("deliveryDays"))$("deliveryDays").value="5";if($("returnPolicy"))$("returnPolicy").value="As per store policy";$("publish").checked=true;$("formTitle").textContent="Naya Product List Karein";$("saveProductBtn").textContent="Save Product";renderProductImagePreviews([]);$("productMsg").textContent="";}
+function resetProductForm(){$("productForm").reset();setProductVideoPreview("");updateVariantFieldVisibility();$("productId").value="";$("quantity").value="1";$("stock").value="0";if($("variantLines"))$("variantLines").value="";if($("specifications"))$("specifications").value="";if($("brand"))$("brand").value="";if($("deliveryDays"))$("deliveryDays").value="5";if($("returnPolicy"))$("returnPolicy").value="As per store policy";$("publish").checked=true;$("formTitle").textContent="Naya Product List Karein";$("saveProductBtn").textContent="Save Product";renderProductImagePreviews([]);$("productMsg").textContent="";}
 $("imageFile").addEventListener("change",()=>{
  const files=Array.from($("imageFile").files||[]);
  if(!files.length){renderProductImagePreviews([]);return;}
@@ -1494,6 +1517,22 @@ $("imageFile").addEventListener("change",()=>{
  renderProductImagePreviews(files.map(f=>URL.createObjectURL(f)));
  showMsg("productMsg",files.length+" photos select hui hain. Save Product dabakar upload karein.","success");
 });
+function setProductVideoPreview(src,label){
+ const wrap=$("productVideoPreviewWrap"),video=$("productVideoPreview");
+ if(!src){video.pause();video.removeAttribute("src");video.load();wrap.classList.add("hidden");$("productVideoPreviewLabel").textContent="";return;}
+ video.src=src;video.load();wrap.classList.remove("hidden");$("productVideoPreviewLabel").textContent=label||"Video preview";
+}
+$("productVideoFile").addEventListener("change",()=>{
+ const file=$("productVideoFile").files&&$("productVideoFile").files[0];if(!file)return;
+ const ext=(file.name||"").toLowerCase().split(".").pop();
+ if((!["video/mp4","video/webm"].includes(file.type)&&!["mp4","webm"].includes(ext))||file.size>50*1024*1024){
+  showMsg("productMsg",file.size>50*1024*1024?"Video 50 MB se chhoti rakhein.":"Sirf MP4 ya WebM video select karein.","error");$("productVideoFile").value="";setProductVideoPreview("");return;
+ }
+ $("removeProductVideo").checked=false;setProductVideoPreview(URL.createObjectURL(file),file.name+" · "+(file.size/1024/1024).toFixed(1)+" MB");
+ showMsg("productMsg","Video select ho gayi hai. Product save karne par upload hogi.","success");
+});
+$("productVideoUrl").addEventListener("input",()=>{const url=$("productVideoUrl").value.trim();if(url){$("removeProductVideo").checked=false;if(!$("productVideoFile").files.length)setProductVideoPreview(url,"URL preview (direct video URL)");}});
+$("removeProductVideo").addEventListener("change",()=>{if($("removeProductVideo").checked){$("productVideoUrl").value="";$("productVideoFile").value="";setProductVideoPreview("");}});
 $("productForm").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!currentUser)return showMsg("productMsg","Please log in to your seller account.","error");
@@ -1521,11 +1560,22 @@ $("productForm").addEventListener("submit",async e=>{
    }
   }
   const imageUrl=imageUrls[0]||"";
+  let videoUrl=old.videoUrl||old.videoURL||old.productVideoUrl||old.productVideo||old.videoLink||old.video||"";
+  const videoFile=$("productVideoFile").files&&$("productVideoFile").files[0],enteredVideoUrl=$("productVideoUrl").value.trim();
+  if($("removeProductVideo").checked)videoUrl="";
+  else if(videoFile){
+   saveStage="uploading product video";showMsg("productMsg","Product video upload ho rahi hai…","success");
+   videoUrl=await uploadVideoToR2(videoFile);
+  }else if(enteredVideoUrl){
+   let parsedVideoUrl;try{parsedVideoUrl=new URL(enteredVideoUrl);}catch(e){throw Error("Video URL sahi nahi hai.");}
+   if(!["http:","https:"].includes(parsedVideoUrl.protocol))throw Error("Video URL http:// ya https:// se shuru honi chahiye.");
+   videoUrl=parsedVideoUrl.href;
+  }
   const now=new Date().toISOString();
-  const product={id:id||null,sellerUid:currentUser.uid,seller:sellerProfile.shopName||"Seller",name,brand,category,quantity,unit,price,stock,stockUnit,description,specifications,variants,deliveryDays,returnPolicy,imageUrl,image:imageUrl,imageUrls,active,updatedAt:now,updatedBy:currentUser.uid,createdAt:old.createdAt||now};
+  const product={id:id||null,sellerUid:currentUser.uid,seller:sellerProfile.shopName||"Seller",name,brand,category,quantity,unit,price,stock,stockUnit,description,specifications,variants,deliveryDays,returnPolicy,imageUrl,image:imageUrl,imageUrls,videoUrl,videoURL:videoUrl,productVideoUrl:videoUrl,active,updatedAt:now,updatedBy:currentUser.uid,createdAt:old.createdAt||now};
   saveStage="saving product in Firebase";
   const productId=id||db.ref("sellerProducts").push().key;product.id=productId;
-  const publicProduct={id:productId,sellerUid:currentUser.uid,seller:product.seller,name,brand,category,quantity,unit,price,stock,stockUnit,description,specifications,variants,deliveryDays,returnPolicy,imageUrl,image:imageUrl,img:imageUrl,imageUrls,active,sellerPaused:sellerProfile.shopPaused===true,updatedAt:now,createdAt:product.createdAt};
+  const publicProduct={id:productId,sellerUid:currentUser.uid,seller:product.seller,name,brand,category,quantity,unit,price,stock,stockUnit,description,specifications,variants,deliveryDays,returnPolicy,imageUrl,image:imageUrl,img:imageUrl,imageUrls,videoUrl,videoURL:videoUrl,productVideoUrl:videoUrl,active,sellerPaused:sellerProfile.shopPaused===true,updatedAt:now,createdAt:product.createdAt};
   const updates={};updates["sellerPrivateProducts/"+currentUser.uid+"/"+productId]=product;updates["sellerProducts/"+productId]=active?publicProduct:null;
   await db.ref().update(updates);
   showMsg("productMsg",id?"Product updated successfully.":"Product saved and published to the customer store.","success");resetProductForm();sellerProductFilter="all";switchTab("mine");
@@ -1534,8 +1584,8 @@ $("productForm").addEventListener("submit",async e=>{
   showMsg("productMsg","Product could not be saved while "+saveStage+": "+detail,"error");
  }finally{btn.disabled=false;}
 });
-window.editProduct=id=>{const p=myProducts[id];if(!p)return;switchTab("add");$("productId").value=id;$("productName").value=p.name||"";$("category").value=p.category||"Grocery";$("quantity").value=p.quantity||"1";$("unit").value=p.unit||"Piece";$("price").value=Number(p.price||0);$("stock").value=Number(p.stock||0);$("stockUnit").value=p.stockUnit||"Piece";$("description").value=p.description||"";if($("specifications"))$("specifications").value=typeof p.specifications==="string"?p.specifications:(Array.isArray(p.specifications)?p.specifications.map(x=>(x.label||x.name||x.key||"")+" | "+(x.value??"")).join("\n"):"");if($("brand"))$("brand").value=p.brand||"";if($("deliveryDays"))$("deliveryDays").value=p.deliveryDays||5;if($("returnPolicy"))$("returnPolicy").value=p.returnPolicy||"As per store policy";if($("variantLines"))$("variantLines").value=(Array.isArray(p.variants)?p.variants:[]).map(v=>(v.label||v.name||"")+" | "+Number(v.price??p.price??0)+((v.colour||v.color)?" | "+(v.colour||v.color):"")).join("\n");updateVariantFieldVisibility();$("publish").checked=p.active!==false;$("formTitle").textContent="Product Edit Karein";$("saveProductBtn").textContent="Update Product";const savedImages=Array.isArray(p.imageUrls)&&p.imageUrls.length?p.imageUrls:[p.imageUrl||p.image||""].filter(Boolean);renderProductImagePreviews(savedImages);window.scrollTo({top:0,behavior:"smooth"});};
-window.togglePublish=async id=>{if(!currentUser||!myProducts[id])return;const p=myProducts[id],active=p.active===false;const now=new Date().toISOString();const pub={...p,id,sellerUid:currentUser.uid,seller:sellerProfile.shopName||p.seller||"Seller",active,updatedAt:now};const updates={};updates["sellerPrivateProducts/"+currentUser.uid+"/"+id+"/active"]=active;updates["sellerPrivateProducts/"+currentUser.uid+"/"+id+"/updatedAt"]=now;updates["sellerProducts/"+id]=active?{id,sellerUid:currentUser.uid,seller:pub.seller,name:p.name,category:p.category,quantity:p.quantity,unit:p.unit,price:p.price,stock:p.stock,stockUnit:p.stockUnit,description:p.description,specifications:p.specifications||"",brand:p.brand||"",variants:Array.isArray(p.variants)?p.variants:[],deliveryDays:p.deliveryDays||5,returnPolicy:p.returnPolicy||"As per store policy",imageUrl:p.imageUrl||p.image||"",image:p.imageUrl||p.image||"",img:p.imageUrl||p.image||"",imageUrls:Array.isArray(p.imageUrls)&&p.imageUrls.length?p.imageUrls:[p.imageUrl||p.image||""].filter(Boolean),active,sellerPaused:sellerProfile.shopPaused===true,updatedAt:now,createdAt:p.createdAt||now}:null;try{await db.ref().update(updates);}catch(e){alert("Publish status save nahi hua: "+e.message);}};
+window.editProduct=id=>{const p=myProducts[id];if(!p)return;switchTab("add");$("productId").value=id;$("productName").value=p.name||"";$("category").value=p.category||"Grocery";$("quantity").value=p.quantity||"1";$("unit").value=p.unit||"Piece";$("price").value=Number(p.price||0);$("stock").value=Number(p.stock||0);$("stockUnit").value=p.stockUnit||"Piece";$("description").value=p.description||"";if($("specifications"))$("specifications").value=typeof p.specifications==="string"?p.specifications:(Array.isArray(p.specifications)?p.specifications.map(x=>(x.label||x.name||x.key||"")+" | "+(x.value??"")).join("\n"):"");if($("brand"))$("brand").value=p.brand||"";if($("deliveryDays"))$("deliveryDays").value=p.deliveryDays||5;if($("returnPolicy"))$("returnPolicy").value=p.returnPolicy||"As per store policy";if($("variantLines"))$("variantLines").value=(Array.isArray(p.variants)?p.variants:[]).map(v=>(v.label||v.name||"")+" | "+Number(v.price??p.price??0)+((v.colour||v.color)?" | "+(v.colour||v.color):"")).join("\n");updateVariantFieldVisibility();$("publish").checked=p.active!==false;const savedVideoUrl=p.videoUrl||p.videoURL||p.productVideoUrl||p.productVideo||p.videoLink||p.video||"";$("productVideoUrl").value=savedVideoUrl;$("productVideoFile").value="";$("removeProductVideo").checked=false;if(savedVideoUrl)setProductVideoPreview(savedVideoUrl,"Saved product video");else setProductVideoPreview("");$("formTitle").textContent="Product Edit Karein";$("saveProductBtn").textContent="Update Product";const savedImages=Array.isArray(p.imageUrls)&&p.imageUrls.length?p.imageUrls:[p.imageUrl||p.image||""].filter(Boolean);renderProductImagePreviews(savedImages);window.scrollTo({top:0,behavior:"smooth"});};
+window.togglePublish=async id=>{if(!currentUser||!myProducts[id])return;const p=myProducts[id],active=p.active===false;const now=new Date().toISOString();const pub={...p,id,sellerUid:currentUser.uid,seller:sellerProfile.shopName||p.seller||"Seller",active,updatedAt:now};const updates={};updates["sellerPrivateProducts/"+currentUser.uid+"/"+id+"/active"]=active;updates["sellerPrivateProducts/"+currentUser.uid+"/"+id+"/updatedAt"]=now;updates["sellerProducts/"+id]=active?{id,sellerUid:currentUser.uid,seller:pub.seller,name:p.name,category:p.category,quantity:p.quantity,unit:p.unit,price:p.price,stock:p.stock,stockUnit:p.stockUnit,description:p.description,specifications:p.specifications||"",brand:p.brand||"",variants:Array.isArray(p.variants)?p.variants:[],deliveryDays:p.deliveryDays||5,returnPolicy:p.returnPolicy||"As per store policy",imageUrl:p.imageUrl||p.image||"",image:p.imageUrl||p.image||"",img:p.imageUrl||p.image||"",imageUrls:Array.isArray(p.imageUrls)&&p.imageUrls.length?p.imageUrls:[p.imageUrl||p.image||""].filter(Boolean),videoUrl:p.videoUrl||p.videoURL||p.productVideoUrl||p.productVideo||p.videoLink||p.video||"",videoURL:p.videoUrl||p.videoURL||p.productVideoUrl||p.productVideo||p.videoLink||p.video||"",productVideoUrl:p.videoUrl||p.videoURL||p.productVideoUrl||p.productVideo||p.videoLink||p.video||"",active,sellerPaused:sellerProfile.shopPaused===true,updatedAt:now,createdAt:p.createdAt||now}:null;try{await db.ref().update(updates);}catch(e){alert("Publish status save nahi hua: "+e.message);}};
 window.deleteProduct=async id=>{const p=myProducts[id];if(!currentUser||!p)return;if(!confirm('Kya aap "'+(p.name||"Product")+'" ko apni listing se delete karna chahte hain?'))return;const updates={};updates["sellerPrivateProducts/"+currentUser.uid+"/"+id]=null;updates["sellerProducts/"+id]=null;try{await db.ref().update(updates);}catch(e){alert("Delete nahi hua: "+e.message);}};
 
 // Seller can temporarily pause/resume the whole shop without deleting listings.
