@@ -6,6 +6,18 @@
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta content="#062b78" name="theme-color"/>
 <title>ModeLuxe Mart | Customer Store</title>
+<script id="modeluxe-early-banner-fetch">
+(function(){
+  var endpoint="https://vaishu-modeluxe-mart-default-rtdb.asia-southeast1.firebasedatabase.app/storefrontBanners.json";
+  try{
+    window.__MLM_EARLY_BANNER_PROMISE__=fetch(endpoint,{method:"GET",mode:"cors",cache:"no-store",credentials:"omit"})
+      .then(function(r){if(!r.ok)throw new Error("Banner HTTP "+r.status);return r.json();})
+      .then(function(data){window.__MLM_EARLY_BANNER_DATA__=data||{};return window.__MLM_EARLY_BANNER_DATA__;})
+      .catch(function(err){console.warn("Early banner fetch unavailable:",err);return null;});
+  }catch(e){window.__MLM_EARLY_BANNER_PROMISE__=Promise.resolve(null);}
+})();
+</script>
+
 <style>
 :root{--bg:#062b78;--panel:#092b68;--panel2:#eaf3ff;--accent:#ffbd2e;--text:#f5f5ef;--muted:#b9c9c2;--danger:#ffaaa3;--line:#285147}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:11px 14px;background:linear-gradient(135deg,#fff1a6 0%,#ffbd2e 28%,#ffb900 62%,#ffe875 82%,#d99100 100%);color:#10231d;font-weight:700;box-shadow:0 0 9px #ffcb2f55,inset 0 1px 1px #fff8;transition:box-shadow .18s,filter .18s,transform .18s}button:active{filter:brightness(1.12);transform:scale(.985)}button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}button.danger{background:#74352f;color:white}.wrap{max-width:1100px;margin:auto;padding:14px}.top{position:sticky;top:0;z-index:5;background:#062b78ee;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}.topinner{max-width:1100px;margin:auto;padding:12px 14px;display:flex;align-items:center;gap:12px}.logo{font-weight:800;letter-spacing:.3px;white-space:nowrap}.logo span{color:#ffbd2e;text-shadow:0 0 5px #ffb900,0 0 12px #ffb90099}.search{flex:1;min-width:80px}.search input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:white}.hero{padding:24px 0 14px}.hero h1{font-size:clamp(24px,5vw,38px);margin:0 0 8px}.hero p{color:var(--muted);margin:0;line-height:1.5}.area{margin:12px 0 18px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.area .grow{flex:1;min-width:190px}.area small{display:block;color:var(--muted);margin-top:4px}.area input{width:100%;padding:10px;border-radius:9px;background:#f8fbff;border:1px solid var(--line);color:white}.categories{display:flex;gap:8px;overflow:auto;padding:4px 0 15px}.categories button{white-space:nowrap}.categories button.active{background:linear-gradient(135deg,#fff3ad 0%,#ffbd2e 24%,#ffb900 58%,#ffe978 82%,#d99100 100%);color:#10231d;border:1px solid #fff0a1;box-shadow:0 0 7px #ffca2f,0 0 18px #ffb90088,inset 0 1px 2px #fff9}.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0}.sectionhead h2{font-size:20px;margin:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.product{overflow:hidden;border-radius:14px;background:var(--panel);border:1px solid var(--line)}.product img{width:100%;height:165px;object-fit:cover;background:#12372e;display:block}.image-fallback{height:165px;display:flex;align-items:center;justify-content:center;background:#eaf3ff;color:#b9c9c2;font-size:13px}.pbody{padding:11px}.pname{font-weight:700;line-height:1.3}.price{margin:7px 0 10px;color:#ffbd2e;font-weight:800;text-shadow:0 0 5px #ffb90044}.product .actions{display:flex;gap:7px}.product .actions button{flex:1;padding:9px 6px;font-size:13px}.empty{padding:28px;text-align:center;color:var(--muted);background:var(--panel);border-radius:12px}.hidden{display:none!important}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;margin:16px 0}.panel h2{margin-top:0}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}.field label{font-size:13px;color:var(--muted)}.field input,.field select{width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:#f8fbff;color:white}.rowline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.rowline:last-child{border-bottom:0}.muted{color:var(--muted);font-size:13px;line-height:1.5}.notice{padding:10px 12px;border-radius:9px;background:#143b31;margin:10px 0;line-height:1.5}.notice.error{background:#4c2422;color:#ffe4e1}.notice.success{background:#17432f;color:#d8ffe6}.bottom{position:sticky;bottom:0;background:#062b78ee;border-top:1px solid var(--line);display:flex;justify-content:center;gap:8px;padding:9px;z-index:4}.bottom button{flex:1;max-width:220px}.bottom .nav-avatar{width:42px;height:42px;min-width:42px;flex:0 0 42px;border-radius:50%;padding:0;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--accent);background:var(--panel2);color:var(--text);font-size:20px;line-height:1}.bottom .nav-avatar img{width:100%;height:100%;object-fit:cover;display:block}.bottom .nav-avatar{border-color:#ffbd2e;box-shadow:0 0 8px #ffbd2e99}.footer{text-align:center;color:var(--muted);font-size:12px;padding:22px 0 90px}.badge{font-size:11px;border:1px solid var(--line);padding:3px 7px;border-radius:20px;color:var(--muted)}
@@ -233,12 +245,12 @@ body{min-height:100%;height:auto!important;overflow-y:auto!important;overflow-x:
 .product-video-indicator{position:absolute;left:8px;bottom:8px;z-index:3;padding:4px 8px;border-radius:20px;background:#0b1f35c9;color:#fff;font-size:10px;pointer-events:none}
 @media(max-width:600px){.product-image-wrap{aspect-ratio:1.35/1}.product-image-wrap>img,.product-image-wrap>.product-listing-video{height:100%}}
 </style>
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script>
+
+
+
+
 <link crossorigin="" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet"/>
-<script crossorigin="" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
 <style>.topinner.banner-inner::before,.topinner.banner-inner::after{display:none!important}</style>
 <style id="actual-page-header-final-fix">
 /* Actual storefront header fix: persistent white search field and one rounded live wishlist badge. */
@@ -676,6 +688,76 @@ button.cart-added:disabled{opacity:1!important;}
   <video id="storeWelcomeBannerVideo" class="store-welcome-banner-video hidden" muted autoplay loop playsinline preload="metadata" aria-label="ModeLuxe Mart welcome banner video"></video>
   <div id="storeWelcomeBannerDots" class="hidden" aria-label="Welcome banner slides" style="display:flex;position:absolute;left:0;right:0;bottom:12px;z-index:6;justify-content:center;align-items:center;gap:7px;padding:0;background:transparent;pointer-events:auto"></div>
 </section>
+<script id="modeluxe-first-paint-admin-banners">
+(function(){
+  var key="modeluxe_storefront_banner_cache_v1";
+  function mediaType(x){
+    if(x&&x.mediaType)return x.mediaType;
+    return /\.(mp4|webm)(?:[?#].*)?$/i.test(String(x&&x.imageUrl||""))?"video":"image";
+  }
+  function paint(data){
+    if(!data)return;
+    try{localStorage.setItem(key,JSON.stringify(data));}catch(e){}
+    var h=data.header||{},v=data.hero||{};
+    var header=document.getElementById("storeHeaderBannerImage");
+    if(header&&h.imageUrl){
+      if(header.getAttribute("src")!==h.imageUrl)header.src=h.imageUrl;
+      header.style.visibility="visible";
+      header.onclick=function(){var u=String(h.linkUrl||"").trim();if(/^https?:\/\//i.test(u))location.href=u;};
+    }
+    var slides=Array.isArray(v.slides)?v.slides.filter(function(s){return s&&s.imageUrl;}):(v.imageUrl?[{imageUrl:v.imageUrl,mediaType:v.mediaType,linkUrl:v.linkUrl}]:[]);
+    var hero=document.getElementById("storeWelcomeHero");
+    var img=document.getElementById("storeWelcomeBannerImage");
+    var video=document.getElementById("storeWelcomeBannerVideo");
+    if(hero&&slides.length){
+      var first=slides[0],type=mediaType(first);
+      if(type==="video"&&video){
+        if(video.getAttribute("src")!==first.imageUrl){video.src=first.imageUrl;video.load();}
+        video.classList.remove("hidden");video.muted=true;video.loop=true;video.autoplay=true;video.playsInline=true;
+        var p=video.play();if(p&&p.catch)p.catch(function(){});
+        if(img)img.classList.add("hidden");
+      }else if(img){
+        if(img.getAttribute("src")!==first.imageUrl)img.src=first.imageUrl;
+        img.classList.remove("hidden");
+        if(video){video.pause();video.classList.add("hidden");}
+      }
+      hero.classList.add("has-custom-banner");
+      hero.classList.remove("banner-pending");
+    }
+  }
+  try{
+    var cached=localStorage.getItem(key);
+    if(cached)paint(JSON.parse(cached));
+  }catch(e){console.warn("Cached banner paint skipped:",e);}
+  if(window.__MLM_EARLY_BANNER_PROMISE__){
+    window.__MLM_EARLY_BANNER_PROMISE__.then(function(data){if(data)paint(data);});
+  }
+})();
+</script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"></script>
+<script crossorigin="" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script id="modeluxe-lazy-razorpay">
+window.__mlmRazorpayLoadPromise=null;
+window.loadModeLuxeRazorpay=function(){
+  if(typeof window.Razorpay!=="undefined")return Promise.resolve(true);
+  if(window.__mlmRazorpayLoadPromise)return window.__mlmRazorpayLoadPromise;
+  window.__mlmRazorpayLoadPromise=new Promise(function(resolve,reject){
+    var s=document.createElement("script");
+    s.src="https://checkout.razorpay.com/v1/checkout.js";
+    s.async=true;
+    s.onload=function(){if(typeof window.Razorpay!=="undefined")resolve(true);else reject(new Error("Razorpay Checkout unavailable"));};
+    s.onerror=function(){window.__mlmRazorpayLoadPromise=null;reject(new Error("Razorpay Checkout load failed"));};
+    document.head.appendChild(s);
+  });
+  return window.__mlmRazorpayLoadPromise;
+};
+</script>
+
+<script crossorigin="" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <section class="category-showcase"><div class="showcase-title"><h2>🛍️ Shop by Category</h2><button onclick="document.getElementById('categories').scrollIntoView({behavior:'smooth'})">View All →</button></div><div class="category-cards"><button onclick="filterCategoryGroup('fashion')"><span>👕</span><b>Fashion</b></button><button onclick="filterCategoryGroup('beauty')"><span>💄</span><b>Beauty</b></button><button onclick="filterCategoryGroup('electronics')"><span>📱</span><b>Electronics</b></button><button onclick="filterCategoryGroup('home')"><span>🏠</span><b>Home</b></button></div></section>
 <section class="area">
 <div class="grow"><strong>📍 Check Delivery Availability</strong></div>
@@ -2203,7 +2285,9 @@ function startRazorpayPayment(order){
     $("orderMsg").innerHTML='<div class="notice error">Secure Razorpay backend endpoints are not configured.</div>';return Promise.resolve();
   }
   if(typeof Razorpay==="undefined"){
-    $("orderMsg").innerHTML='<div class="notice error">Razorpay Checkout did not load. Please check your internet connection.</div>';return Promise.resolve();
+    return loadModeLuxeRazorpay().then(()=>startRazorpayPayment(order)).catch(err=>{
+      $("orderMsg").innerHTML='<div class="notice error">Razorpay Checkout load nahi hua: '+esc(err.message||"Internet connection check karein.")+'</div>';
+    });
   }
   // Keep the checkout clean while the secure payment order is prepared.
   return fetch(RAZORPAY_CREATE_ORDER_URL,{
