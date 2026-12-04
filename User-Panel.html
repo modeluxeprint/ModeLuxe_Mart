@@ -1775,35 +1775,50 @@ function modeluxeGetSelectedDeliveryCoordinates(){
 }
 async function checkArea(){
  const pin=$("pincode").value.trim(),msg=$("areaMsg");
- if(!/^[0-9]{6}$/.test(pin)){msg.innerHTML='<div class="notice error">कृपया सही 6 अंकों का PIN Code डालें।</div>';return;}
- if(modeluxeAreaDeliverySettingsError){msg.innerHTML='<div class="notice error">Admin की Delivery Settings लोड नहीं हो पाईं। कृपया थोड़ी देर बाद कोशिश करें।</div>';return;}
- if(!modeluxeAreaDeliverySettingsReady){msg.innerHTML='<div class="notice">Admin की Delivery Settings लोड हो रही हैं…</div>';return;}
+ if(!/^[0-9]{6}$/.test(pin)){msg.innerHTML='<div class="notice error">Please enter a valid 6-digit PIN Code.</div>';return;}
+ if(modeluxeAreaDeliverySettingsError){msg.innerHTML='<div class="notice error">Admin delivery settings could not be loaded. Please try again later.</div>';return;}
+ if(!modeluxeAreaDeliverySettingsReady){msg.innerHTML='<div class="notice">Loading admin delivery settings…</div>';return;}
+
  const categories=["Grocery","Fruits","Vegetables","Fast Food"];
  const rules=categories.map(category=>({category,rule:modeluxeGetCategoryDeliveryRule(category)}));
  const needsPinDistance=rules.some(x=>x.rule.local&&!x.rule.allIndia&&x.rule.reason==="radius");
  let pinPoint=null;
+
  if(needsPinDistance){
-  msg.innerHTML='<div class="notice">PIN Code के इलाके की लोकेशन और दुकान से दूरी जाँची जा रही है…</div>';
+  msg.innerHTML='<div class="notice">Checking PIN Code delivery availability…</div>';
   try{pinPoint=await modeluxeGeocodeIndianPin(pin);}
-  catch(err){msg.innerHTML='<div class="notice error">'+esc(err&&err.message||"PIN Code location नहीं मिली।")+'</div>';return;}
+  catch(err){msg.innerHTML='<div class="notice error">'+esc(err&&err.message||"PIN Code location could not be found.")+'</div>';return;}
  }
- const lines=rules.map(({category,rule})=>{
-  if(rule.reason==="category_disabled")return "🚫 "+category+": Admin ने delivery बंद की है";
-  if(rule.reason==="rule_missing")return "⚠️ "+category+": Admin ने delivery limit सेट नहीं की";
-  if(rule.reason==="shop_location_missing")return "⚠️ "+category+": Admin को पहले Shop Location Fix करनी होगी";
-  if(rule.reason==="settings_error"||rule.reason==="settings_loading")return "⚠️ "+category+": Delivery settings उपलब्ध नहीं हैं";
-  if(rule.allIndia||rule.reason==="all_india")return "✅ "+category+": All India delivery";
+
+ const unavailable=[];
+ const configurationIssues=[];
+
+ rules.forEach(({category,rule})=>{
+  if(rule.allIndia||rule.reason==="all_india")return;
   if(rule.local&&rule.reason==="radius"&&pinPoint){
    const check=modeluxeCheckCategoryDelivery(category,pinPoint.lat,pinPoint.lng);
-   return check.allowed
-    ? "✅ "+category+": Delivery available · "+check.distanceKm.toFixed(2)+" KM / "+check.maxKm+" KM"
-    : "❌ "+category+": Delivery नहीं है · "+check.distanceKm.toFixed(2)+" KM / limit "+check.maxKm+" KM";
+   if(!check.allowed)unavailable.push(category);
+   return;
   }
-  return "— "+category+": उपलब्ध नहीं";
+  if(rule.reason==="shop_location_missing"||rule.reason==="rule_missing"||
+     rule.reason==="settings_error"||rule.reason==="settings_loading"||
+     rule.reason==="invalid_limit"){
+   configurationIssues.push(category);
+   return;
+  }
+  unavailable.push(category);
  });
- const anyAllowed=rules.some(({rule})=>rule.allIndia||rule.reason==="all_india")||
-  rules.some(({category,rule})=>rule.local&&rule.reason==="radius"&&pinPoint&&modeluxeCheckCategoryDelivery(category,pinPoint.lat,pinPoint.lng).allowed);
- msg.innerHTML='<div class="notice '+(anyAllowed?'success':'error')+'"><strong>'+(anyAllowed?'इस PIN Code पर कुछ Categories की Delivery उपलब्ध है।':'इस PIN Code पर Local Delivery उपलब्ध नहीं है।')+'</strong><div style="margin-top:7px;white-space:pre-line">'+lines.map(esc).join("\n")+'</div><small class="muted" style="display:block;margin-top:7px">दूरी PIN Code क्षेत्र के अनुमानित केन्द्र से दुकान तक सीधी दूरी है; यह सड़क की दूरी या घर के exact पते की दूरी नहीं है।</small></div>';
+
+ if(configurationIssues.length){
+  msg.innerHTML='<div class="notice error">Delivery settings need attention in Admin Panel for: '+configurationIssues.map(esc).join(", ")+'.</div>';
+  return;
+ }
+
+ if(unavailable.length===0){
+  msg.innerHTML='<div class="notice success"><strong>Delivery available for All categories</strong></div>';
+ }else{
+  msg.innerHTML='<div class="notice error"><strong>Delivery not available for this PIN Code</strong><div style="margin-top:7px">Categories: '+unavailable.map(esc).join(", ")+'</div></div>';
+ }
 }
 function handleStoreSearch(){
  const query=$("search").value.trim();
