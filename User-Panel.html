@@ -764,7 +764,7 @@ button.cart-added:disabled{opacity:1!important;}
 
 
 <style id="modeluxe-welcome-card-final-override">
-/* Keep the clean card design; remove all legacy decorative swooshes. */
+/* Remove any old decorative hero overlays. */
 #storeWelcomeHero.hero::before,
 #storeWelcomeHero.hero::after,
 #storeWelcomeHero::before,
@@ -777,20 +777,23 @@ button.cart-added:disabled{opacity:1!important;}
   animation:none!important;
 }
 
-/* Larger welcome card with a thin frame and almost no side gap. */
+/* Full-bleed welcome card: exactly 10px outer gap on both sides. */
 #storeWelcomeHero,
 #storeWelcomeHero.hero,
 #storeWelcomeHero.has-custom-banner{
   display:block!important;
   position:relative!important;
   box-sizing:border-box!important;
-  width:calc(100% - 12px)!important;
-  max-width:1200px!important;
-  aspect-ratio:1.48 / 1!important;
+  width:calc(100vw - 20px)!important;
+  max-width:none!important;
+  left:50%!important;
+  right:auto!important;
+  transform:translateX(-50%)!important;
+  aspect-ratio:1.42 / 1!important;
   height:auto!important;
   min-height:0!important;
   block-size:auto!important;
-  margin:12px auto 22px!important;
+  margin:12px 0 22px!important;
   padding:3px!important;
   overflow:hidden!important;
   border:1px solid rgba(35,45,55,.12)!important;
@@ -801,7 +804,7 @@ button.cart-added:disabled{opacity:1!important;}
   text-align:initial!important;
 }
 
-/* Image/video fills nearly the whole card; only a slim white frame remains. */
+/* Image/video fills the card while preserving the slim inner frame. */
 #storeWelcomeHero > .store-welcome-banner-image,
 #storeWelcomeHero > .store-welcome-banner-video,
 #storeWelcomeHero > .welcome-slide-out{
@@ -843,7 +846,7 @@ button.cart-added:disabled{opacity:1!important;}
   #storeWelcomeHero,
   #storeWelcomeHero.hero,
   #storeWelcomeHero.has-custom-banner{
-    width:calc(100% - 24px)!important;
+    width:min(1200px,calc(100vw - 20px))!important;
     aspect-ratio:1.85 / 1!important;
   }
 }
