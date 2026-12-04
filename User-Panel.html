@@ -249,20 +249,40 @@ body{min-height:100%;height:auto!important;overflow-y:auto!important;overflow-x:
 .product-image-wrap .product-video-indicator{display:none!important}
 @media(max-width:600px){.product-image-wrap{aspect-ratio:1/1}.product-image-wrap>img,.product-image-wrap>.product-listing-video{height:100%}}
 
-/* PC header navigation: keep all header labels centered as one balanced group. */
-@media (min-width: 900px){
-  .mainnav{
-    justify-content:center!important;
-    gap:clamp(36px,7vw,100px)!important;
-    padding-left:24px!important;
-    padding-right:24px!important;
-    overflow-x:visible!important;
+/* Desktop-only layout correction: keep the mobile bottom bar from covering page content. */
+@media (min-width: 900px) {
+  .mainnav {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: clamp(28px, 5vw, 76px) !important;
+    padding-left: 24px !important;
+    padding-right: 24px !important;
+    overflow: visible !important;
   }
-  .mainnav button{
-    flex:0 0 auto!important;
-    text-align:center!important;
+  .mainnav button {
+    flex: 0 0 auto !important;
+    text-align: center !important;
+  }
+  .bottom {
+    position: static !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 22px 0 0 !important;
+    z-index: 4 !important;
+    padding: 12px 18px !important;
+  }
+  .bottom button {
+    min-height: 68px !important;
+  }
+  .footer {
+    padding-bottom: 22px !important;
   }
 }
+
 </style>
 
 
