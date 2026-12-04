@@ -239,14 +239,15 @@ body{min-height:100%;height:auto!important;overflow-y:auto!important;overflow-x:
 
 .firebase-connection-status{display:block;text-align:center;font-size:11px;color:#687386;padding:4px 0}.firebase-connection-status.is-connected{color:#047857}.firebase-connection-status.is-disconnected{color:#b45309}
 
-.product-image-wrap{position:relative;overflow:hidden;aspect-ratio:1.35/1;background:#f8fafc}
-.product-image-wrap>img,.product-image-wrap>.product-listing-video{width:100%;height:100%;object-fit:contain;display:block}
+.product-image-wrap{position:relative;overflow:hidden;aspect-ratio:1/1;background:#f8fafc}
+.product-image-wrap>img{width:100%;height:100%;object-fit:contain;display:block}
+.product-image-wrap>.product-listing-video{width:100%;height:100%;object-fit:cover;object-position:center;display:block;background:#111}
 .product-image-wrap.has-product-video>.product-listing-poster{position:absolute;inset:0;z-index:1;transition:opacity .18s ease}
 .product-image-wrap.has-product-video>.product-listing-video{position:absolute;inset:0;z-index:2;opacity:0;pointer-events:auto;transition:opacity .18s ease}
 .product-image-wrap.has-product-video.video-ready>.product-listing-poster{opacity:0;pointer-events:none}
 .product-image-wrap.has-product-video.video-ready>.product-listing-video{opacity:1}
-.product-video-indicator{position:absolute;left:8px;bottom:8px;z-index:3;padding:4px 8px;border-radius:20px;background:#0b1f35c9;color:#fff;font-size:10px;pointer-events:none}
-@media(max-width:600px){.product-image-wrap{aspect-ratio:1.35/1}.product-image-wrap>img,.product-image-wrap>.product-listing-video{height:100%}}
+.product-image-wrap .product-video-indicator{display:none!important}
+@media(max-width:600px){.product-image-wrap{aspect-ratio:1/1}.product-image-wrap>img,.product-image-wrap>.product-listing-video{height:100%}}
 </style>
 
 
@@ -879,6 +880,57 @@ button.cart-added:disabled{opacity:1!important;}
 }
 </style>
 
+
+<style id="modeluxe-product-video-card-final">
+.product-image-wrap{aspect-ratio:1/1!important;overflow:hidden!important;background:#f8fafc!important}
+.product-image-wrap>img{object-fit:contain!important}
+.product-image-wrap>.product-listing-video{object-fit:cover!important;object-position:center!important;background:#111!important}
+.product-video-indicator{display:none!important;visibility:hidden!important}
+</style>
+
+<style id="modeluxe-product-video-square-autoplay-final">
+.product-image-wrap{
+  position:relative!important;
+  overflow:hidden!important;
+  aspect-ratio:1 / 1!important;
+  border-radius:18px 18px 0 0!important;
+  background:#f8fafc!important;
+}
+.product-image-wrap>img,
+.product-image-wrap>.product-listing-video{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  object-position:center!important;
+  border:0!important;
+  border-radius:inherit!important;
+}
+.product-image-wrap.has-product-video>.product-listing-poster{
+  z-index:1!important;
+  opacity:1;
+  transition:opacity .22s ease!important;
+}
+.product-image-wrap.has-product-video>.product-listing-video{
+  z-index:2!important;
+  opacity:0;
+  pointer-events:auto!important;
+  transition:opacity .22s ease!important;
+}
+.product-image-wrap.has-product-video.video-ready>.product-listing-poster{
+  opacity:0!important;
+  pointer-events:none!important;
+}
+.product-image-wrap.has-product-video.video-ready>.product-listing-video{
+  opacity:1!important;
+}
+.product-video-indicator{display:none!important}
+@media(max-width:600px){
+  .product-image-wrap{aspect-ratio:1 / 1!important}
+}
+</style>
 </head>
 <body>
 <header class="top header-banner"><div class="topinner banner-inner">
@@ -1323,7 +1375,7 @@ function renderProducts(){
     const status=p.sellerPaused?"SHOP TEMPORARILY PAUSED":"OUT OF STOCK";
     const videoUrl=String(p.videoUrl||p.videoURL||p.productVideoUrl||p.productVideo||p.videoLink||p.video||"").trim();
     const media=videoUrl
-      ? `<img class="product-listing-poster" src="${esc(p.image||"")}" alt="${esc(p.name)}" loading="lazy" onclick="openProductDetails('${esc(p.id)}')" onerror="handleProductImageError(this)"><video class="product-listing-video" data-video-src="${esc(videoUrl)}" muted playsinline loop autoplay preload="none" aria-label="${esc(p.name)} video" onclick="openProductDetails('${esc(p.id)}')" onloadeddata="handleProductVideoReady(this)" onerror="handleProductVideoError(this)"></video><span class="product-video-indicator" aria-hidden="true">▶ Video</span>`
+      ? `<img class="product-listing-poster" src="${esc(p.image||"")}" alt="${esc(p.name)}" loading="lazy" onclick="openProductDetails('${esc(p.id)}')" onerror="handleProductImageError(this)"><video class="product-listing-video" data-video-src="${esc(videoUrl)}" muted playsinline webkit-playsinline loop autoplay preload="none" aria-label="${esc(p.name)} video" onclick="openProductDetails('${esc(p.id)}')" onloadeddata="handleProductVideoReady(this)" onerror="handleProductVideoError(this)"></video>`
       : `<img src="${esc(p.image||"")}" alt="${esc(p.name)}" loading="lazy" onclick="openProductDetails('${esc(p.id)}')" onerror="handleProductImageError(this)">`;
     return `<article class="product"><div class="product-image-wrap ${videoUrl?"has-product-video":""}">${media}<button type="button" class="product-wishlist ${wishlistIds.includes(String(p.id))?"is-saved":""}" aria-label="Add to Wishlist" onclick="event.stopPropagation();toggleWishlist('${esc(p.id)}')">${wishlistIds.includes(String(p.id))?"♥":"♡"}</button></div><div class="pbody"><div class="pname" role="button" tabindex="0" onclick="openProductDetails('${esc(p.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProductDetails('${esc(p.id)}')}">${esc(p.name)}</div><div class="muted">${esc(p.category)}</div><div class="muted">${esc(p.quantity||"1")} ${esc(p.unit||"Piece")} · Stock: ${Number(p.stock||0)} ${esc(p.stockUnit||p.unit||"Piece")}</div><div class="price">₹${Number(p.price).toLocaleString("en-IN")}</div><div class="muted">⭐ ${getAverageRating(p.id)} (${getRatingCount(p.id)} ratings)</div>${unavailable?`<div class="msg error" style="margin:8px 0;font-weight:800;text-align:center">${status}</div>`:""}<div class="actions"><button data-add-cart="${esc(p.id)}" type="button" ${unavailable?"disabled":""}>${cart.some(x=>String(x.id)===String(p.id))?(mlmVolatileStore.getItem("mlm_language")==="en"?"✓ Added to Cart":"✓ कार्ट में जुड़ गया"):(mlmVolatileStore.getItem("mlm_language")==="en"?"Add to Cart":"कार्ट में जोड़ें")}</button><button class="secondary" data-buy-now="${esc(p.id)}" type="button" ${unavailable?"disabled":""}>${mlmVolatileStore.getItem("mlm_language")==="en"?"Buy Now":"खरीदें"}</button></div></div></article>`;
   }).join(""):`<div class="empty" style="grid-column:1/-1">कोई प्रोडक्ट नहीं मिला।</div>`;
