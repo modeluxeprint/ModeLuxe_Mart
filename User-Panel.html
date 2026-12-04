@@ -223,6 +223,15 @@ body{min-height:100%;height:auto!important;overflow-y:auto!important;overflow-x:
 
 
 .firebase-connection-status{display:block;text-align:center;font-size:11px;color:#687386;padding:4px 0}.firebase-connection-status.is-connected{color:#047857}.firebase-connection-status.is-disconnected{color:#b45309}
+
+.product-image-wrap{position:relative;overflow:hidden;aspect-ratio:1.35/1;background:#f8fafc}
+.product-image-wrap>img,.product-image-wrap>.product-listing-video{width:100%;height:100%;object-fit:contain;display:block}
+.product-image-wrap.has-product-video>.product-listing-poster{position:absolute;inset:0;z-index:1;transition:opacity .18s ease}
+.product-image-wrap.has-product-video>.product-listing-video{position:absolute;inset:0;z-index:2;opacity:0;pointer-events:auto;transition:opacity .18s ease}
+.product-image-wrap.has-product-video.video-ready>.product-listing-poster{opacity:0;pointer-events:none}
+.product-image-wrap.has-product-video.video-ready>.product-listing-video{opacity:1}
+.product-video-indicator{position:absolute;left:8px;bottom:8px;z-index:3;padding:4px 8px;border-radius:20px;background:#0b1f35c9;color:#fff;font-size:10px;pointer-events:none}
+@media(max-width:600px){.product-image-wrap{aspect-ratio:1.35/1}.product-image-wrap>img,.product-image-wrap>.product-listing-video{height:100%}}
 </style>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -476,7 +485,7 @@ button.cart-added:disabled{opacity:1!important;}
 #accountSection #authStatus.hidden,#accountSection #authMsg.hidden{display:none!important}
 </style>
 <style id="storefront-dynamic-banner-styles">
-#storeHeaderBannerImage{visibility:hidden!important}
+#storeHeaderBannerImage{visibility:hidden}
 
 #storeHeaderBannerImage{cursor:pointer}
 #storeWelcomeHero{display:none!important}
@@ -983,7 +992,61 @@ function showWishlistNotice(){showWishlist()}
 saveWishlist();
 function filterCategoryGroup(group){const choices={fashion:["Men's Wear","Women's Wear","Kids / Baby Wear","Jewellery"],beauty:["Cosmetics"],electronics:["Electronics"],home:["Home & Kitchen","Grocery"]};const found=(choices[group]||[]).find(c=>products.some(p=>String(p.category||"").toLowerCase()===c.toLowerCase()));if(found){setCategory(found);document.getElementById("products").scrollIntoView({behavior:"smooth",block:"start"});}else{activeCategory="All";categories();renderProducts();showToast("इस category में अभी कोई live product उपलब्ध नहीं है।");document.getElementById("products").scrollIntoView({behavior:"smooth",block:"start"});}}
 function handleProductImageError(img){img.onerror=null;img.style.display="none";const fallback=document.createElement("div");fallback.className="image-fallback";fallback.textContent="📦 Photo not available";img.insertAdjacentElement("afterend",fallback)}
-function renderProducts(){const q=$("search").value.trim().toLowerCase();const list=products.filter(p=>(!q&&wishlistOnly?wishlistIds.includes(String(p.id)):true)&&(q||activeCategory==="All"||p.category===activeCategory)&&String(p.name||"").toLowerCase().includes(q));$("listingTitle").textContent=q?"Search results for: "+$("search").value.trim():(activeCategory==="All"?"Trending Products":activeCategory);$("products").innerHTML=list.length?list.map(p=>{const unavailable=Number(p.stock||0)<=0||p.sellerPaused===true;const status=p.sellerPaused?"SHOP TEMPORARILY PAUSED":"OUT OF STOCK";return `<article class="product"><div class="product-image-wrap"><img src="${esc(p.image||"")}" alt="${esc(p.name)}" loading="lazy" onclick="openProductDetails('${esc(p.id)}')" onerror="handleProductImageError(this)"><button type="button" class="product-wishlist ${wishlistIds.includes(String(p.id))?"is-saved":""}" aria-label="Add to Wishlist" onclick="event.stopPropagation();toggleWishlist('${esc(p.id)}')">${wishlistIds.includes(String(p.id))?"♥":"♡"}</button></div><div class="pbody"><div class="pname" role="button" tabindex="0" onclick="openProductDetails('${esc(p.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProductDetails('${esc(p.id)}')}">${esc(p.name)}</div><div class="muted">${esc(p.category)}</div><div class="muted">${esc(p.quantity||"1")} ${esc(p.unit||"Piece")} · Stock: ${Number(p.stock||0)} ${esc(p.stockUnit||p.unit||"Piece")}</div><div class="price">₹${Number(p.price).toLocaleString("en-IN")}</div><div class="muted">⭐ ${getAverageRating(p.id)} (${getRatingCount(p.id)} ratings)</div>${unavailable?`<div class="msg error" style="margin:8px 0;font-weight:800;text-align:center">${status}</div>`:""}<div class="actions"><button data-add-cart="${esc(p.id)}" type="button" ${unavailable?"disabled":""}>${cart.some(x=>String(x.id)===String(p.id))?(mlmVolatileStore.getItem("mlm_language")==="en"?"✓ Added to Cart":"✓ कार्ट में जुड़ गया"):(mlmVolatileStore.getItem("mlm_language")==="en"?"Add to Cart":"कार्ट में जोड़ें")}</button><button class="secondary" data-buy-now="${esc(p.id)}" type="button" ${unavailable?"disabled":""}>${mlmVolatileStore.getItem("mlm_language")==="en"?"Buy Now":"खरीदें"}</button></div></div></article>`}).join(""):`<div class="empty" style="grid-column:1/-1">कोई प्रोडक्ट नहीं मिला।</div>`}
+let productVideoObserver=null;
+function setupProductListingVideos(){
+  if(productVideoObserver){try{productVideoObserver.disconnect();}catch(e){}}
+  const videos=[...document.querySelectorAll('#products video.product-listing-video[data-video-src]')];
+  const activate=video=>{
+    if(!video.dataset.loaded){
+      video.src=video.dataset.videoSrc;
+      video.dataset.loaded='1';
+      video.load();
+    }
+    const play=video.play();
+    if(play&&typeof play.catch==='function')play.catch(()=>{});
+  };
+  if(!('IntersectionObserver' in window)){
+    videos.forEach(activate);
+    return;
+  }
+  productVideoObserver=new IntersectionObserver(entries=>{
+    entries.forEach(entry=>{
+      const video=entry.target;
+      if(entry.isIntersecting&&entry.intersectionRatio>=0.45){
+        activate(video);
+      }else{
+        video.pause();
+      }
+    });
+  },{root:null,rootMargin:'120px 0px',threshold:[0,0.45,0.75]});
+  videos.forEach(video=>productVideoObserver.observe(video));
+}
+function handleProductVideoReady(video){
+  const wrap=video.closest('.product-image-wrap');
+  if(wrap)wrap.classList.add('video-ready');
+}
+function handleProductVideoError(video){
+  const wrap=video.closest('.product-image-wrap');
+  video.pause();
+  video.style.display='none';
+  if(wrap)wrap.classList.remove('video-ready');
+  console.warn('Product video could not be played:', video.currentSrc || video.dataset.videoSrc || 'video URL missing', video.error ? video.error.code : '');
+}
+function renderProducts(){
+  const q=$("search").value.trim().toLowerCase();
+  const list=products.filter(p=>(!q&&wishlistOnly?wishlistIds.includes(String(p.id)):true)&&(q||activeCategory==="All"||p.category===activeCategory)&&String(p.name||"").toLowerCase().includes(q));
+  $("listingTitle").textContent=q?"Search results for: "+$("search").value.trim():(activeCategory==="All"?"Trending Products":activeCategory);
+  $("products").innerHTML=list.length?list.map(p=>{
+    const unavailable=Number(p.stock||0)<=0||p.sellerPaused===true;
+    const status=p.sellerPaused?"SHOP TEMPORARILY PAUSED":"OUT OF STOCK";
+    const videoUrl=String(p.videoUrl||p.videoURL||p.productVideoUrl||p.productVideo||p.videoLink||p.video||"").trim();
+    const media=videoUrl
+      ? `<img class="product-listing-poster" src="${esc(p.image||"")}" alt="${esc(p.name)}" loading="lazy" onclick="openProductDetails('${esc(p.id)}')" onerror="handleProductImageError(this)"><video class="product-listing-video" data-video-src="${esc(videoUrl)}" muted playsinline loop autoplay preload="none" aria-label="${esc(p.name)} video" onclick="openProductDetails('${esc(p.id)}')" onloadeddata="handleProductVideoReady(this)" onerror="handleProductVideoError(this)"></video><span class="product-video-indicator" aria-hidden="true">▶ Video</span>`
+      : `<img src="${esc(p.image||"")}" alt="${esc(p.name)}" loading="lazy" onclick="openProductDetails('${esc(p.id)}')" onerror="handleProductImageError(this)">`;
+    return `<article class="product"><div class="product-image-wrap ${videoUrl?"has-product-video":""}">${media}<button type="button" class="product-wishlist ${wishlistIds.includes(String(p.id))?"is-saved":""}" aria-label="Add to Wishlist" onclick="event.stopPropagation();toggleWishlist('${esc(p.id)}')">${wishlistIds.includes(String(p.id))?"♥":"♡"}</button></div><div class="pbody"><div class="pname" role="button" tabindex="0" onclick="openProductDetails('${esc(p.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProductDetails('${esc(p.id)}')}">${esc(p.name)}</div><div class="muted">${esc(p.category)}</div><div class="muted">${esc(p.quantity||"1")} ${esc(p.unit||"Piece")} · Stock: ${Number(p.stock||0)} ${esc(p.stockUnit||p.unit||"Piece")}</div><div class="price">₹${Number(p.price).toLocaleString("en-IN")}</div><div class="muted">⭐ ${getAverageRating(p.id)} (${getRatingCount(p.id)} ratings)</div>${unavailable?`<div class="msg error" style="margin:8px 0;font-weight:800;text-align:center">${status}</div>`:""}<div class="actions"><button data-add-cart="${esc(p.id)}" type="button" ${unavailable?"disabled":""}>${cart.some(x=>String(x.id)===String(p.id))?(mlmVolatileStore.getItem("mlm_language")==="en"?"✓ Added to Cart":"✓ कार्ट में जुड़ गया"):(mlmVolatileStore.getItem("mlm_language")==="en"?"Add to Cart":"कार्ट में जोड़ें")}</button><button class="secondary" data-buy-now="${esc(p.id)}" type="button" ${unavailable?"disabled":""}>${mlmVolatileStore.getItem("mlm_language")==="en"?"Buy Now":"खरीदें"}</button></div></div></article>`;
+  }).join(""):`<div class="empty" style="grid-column:1/-1">कोई प्रोडक्ट नहीं मिला।</div>`;
+  setupProductListingVideos();
+}
 window.activeProductGalleryImages=[];
 window.activeProductGalleryIndex=0;
 window.selectProductGalleryImage=function(index){
@@ -1674,7 +1737,7 @@ if(db){
   },err=>console.warn('Homepage banner connection check failed:',err));
 }
 
-if(!db){const pendingHero=document.getElementById('storeWelcomeHero');if(pendingHero){pendingHero.classList.remove('banner-pending');pendingHero.classList.remove('has-custom-banner');}}
+if(!db){const pendingHero=document.getElementById('storeWelcomeHero');if(pendingHero)pendingHero.classList.remove('banner-pending');}
 
 window.MLM_CART_DB=db;
 const auth = (typeof firebase!=="undefined" && firebase.auth) ? firebase.auth() : null;
@@ -1695,7 +1758,7 @@ function startUserProductsListener(){
   if(userProductsListener)db.ref("sellerProducts").off("value",userProductsListener);
   userProductsListener=snap=>{
     const raw=snap.val()||{};
-    products=Object.entries(raw).map(([id,p])=>{p=p||{};return {id:String(id),name:String(p.name||p.productName||""),price:Number(p.price||p.sellingPrice||0),category:String(p.category||"Other"),image:String(p.imageUrl||p.imageURL||p.image||p.img||p.photoUrl||p.photo||p.imageData||(Array.isArray(p.imageUrls)?p.imageUrls[0]:"")||""),images:(Array.isArray(p.imageUrls)?p.imageUrls:(Array.isArray(p.images)?p.images:[])).filter(Boolean).length?(Array.isArray(p.imageUrls)?p.imageUrls:p.images).filter(Boolean):[String(p.imageUrl||p.imageURL||p.image||p.img||p.photoUrl||p.photo||p.imageData||"")].filter(Boolean),quantity:String(p.quantity||p.weight||"1"),unit:String(p.unit||"Piece"),stock:Number(p.stock??p.quantityInStock??0),stockUnit:String(p.stockUnit||p.unit||"Piece"),description:String(p.description||p.details||p.productDescription||""),specifications:p.specifications??p.specs??p.productSpecifications??"",brand:String(p.brand||""),variants:Array.isArray(p.variants)?p.variants:[],deliveryDays:Number(p.deliveryDays||0),returnPolicy:String(p.returnPolicy||"As per store policy"),size:p.size||p.sizes||p.variant||p.productSize||"",seller:String(p.seller||p.sellerName||""),sellerUid:String(p.sellerUid||""),sellerPaused:p.sellerPaused===true};}).filter(p=>p.name);
+    products=Object.entries(raw).map(([id,p])=>{p=p||{};return {id:String(id),name:String(p.name||p.productName||""),price:Number(p.price||p.sellingPrice||0),category:String(p.category||"Other"),image:String(p.imageUrl||p.imageURL||p.image||p.img||p.photoUrl||p.photo||p.imageData||(Array.isArray(p.imageUrls)?p.imageUrls[0]:"")||""),images:(Array.isArray(p.imageUrls)?p.imageUrls:(Array.isArray(p.images)?p.images:[])).filter(Boolean).length?(Array.isArray(p.imageUrls)?p.imageUrls:p.images).filter(Boolean):[String(p.imageUrl||p.imageURL||p.image||p.img||p.photoUrl||p.photo||p.imageData||"")].filter(Boolean),quantity:String(p.quantity||p.weight||"1"),unit:String(p.unit||"Piece"),stock:Number(p.stock??p.quantityInStock??0),stockUnit:String(p.stockUnit||p.unit||"Piece"),description:String(p.description||p.details||p.productDescription||""),specifications:p.specifications??p.specs??p.productSpecifications??"",brand:String(p.brand||""),variants:Array.isArray(p.variants)?p.variants:[],deliveryDays:Number(p.deliveryDays||0),returnPolicy:String(p.returnPolicy||"As per store policy"),size:p.size||p.sizes||p.variant||p.productSize||"",seller:String(p.seller||p.sellerName||""),sellerUid:String(p.sellerUid||""),sellerPaused:p.sellerPaused===true,videoUrl:String(p.videoUrl||p.videoURL||p.productVideoUrl||p.productVideo||p.videoLink||p.video||"")};}).filter(p=>p.name);
     if(activeCategory!=="All"&&!products.some(p=>p.category===activeCategory))activeCategory="All";
     categories();renderProducts();
     const sharedProductId=new URLSearchParams(location.search).get("productId");
