@@ -966,6 +966,35 @@ button.cart-added:disabled{opacity:1!important;}
   .product-image-wrap{aspect-ratio:1 / 1!important}
 }
 </style>
+
+<style id="desktop-header-logo-search-alignment-fix">
+/* Desktop only: remove the oversized minimum image height that pushed the
+   artwork's ModeLuxe Mart wordmark below the search field. Mobile is untouched. */
+@media (min-width: 601px) {
+  .top.header-banner > .topinner.banner-inner {
+    height: clamp(112px, 12.5vw, 150px) !important;
+    min-height: 0 !important;
+    max-height: 150px !important;
+    overflow: hidden !important;
+  }
+  .top.header-banner > .topinner.banner-inner > #storeHeaderBannerImage,
+  .top.header-banner > .topinner.banner-inner > .header-banner-image {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    aspect-ratio: auto !important;
+    object-fit: fill !important;
+    margin: 0 !important;
+  }
+  .top.header-banner > .topinner.banner-inner > .banner-search {
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+  }
+}
+</style>
+
 </head>
 <body>
 <header class="top header-banner"><div class="topinner banner-inner">
@@ -2026,9 +2055,9 @@ function preloadStorefrontMedia(slide){
   if(storefrontBannerImageCache.has(cacheKey))return storefrontBannerImageCache.get(cacheKey);
   const task=new Promise(resolve=>{
     if(type==='video'){
-      const media=document.createElement('video');media.muted=true;media.playsInline=true;media.preload='metadata';
-      media.onloadedmetadata=()=>resolve(media);media.onerror=()=>resolve(null);media.src=src;
-      if(media.readyState>=1)resolve(media);
+      const media=document.createElement('video');media.muted=true;media.playsInline=true;media.preload='auto';
+      media.onloadeddata=()=>resolve(media);media.onerror=()=>resolve(null);media.src=src;
+      if(media.readyState>=2)resolve(media);
     }else{
       const image=new Image();image.onload=async()=>{try{if(image.decode)await image.decode();}catch(e){}resolve(image);};image.onerror=()=>resolve(null);image.src=src;if(image.complete&&image.naturalWidth)resolve(image);
     }
@@ -3834,159 +3863,6 @@ $("year").textContent=new Date().getFullYear();categories();renderProducts();sta
       running=false;
     }
   };
-})();
-</script>
-
-
-<style id="modeluxe-video-smooth-playback-final">
-/* Videos are decorative/autoplay media: never expose native playback controls. */
-#storeWelcomeBannerVideo,
-.product-listing-video{
-  -webkit-appearance:none!important;
-  appearance:none!important;
-  outline:0!important;
-}
-#storeWelcomeBannerVideo::-webkit-media-controls,
-#storeWelcomeBannerVideo::-webkit-media-controls-enclosure,
-#storeWelcomeBannerVideo::-webkit-media-controls-panel,
-#storeWelcomeBannerVideo::-webkit-media-controls-overlay-play-button,
-#storeWelcomeBannerVideo::-webkit-media-controls-start-playback-button,
-.product-listing-video::-webkit-media-controls,
-.product-listing-video::-webkit-media-controls-enclosure,
-.product-listing-video::-webkit-media-controls-panel,
-.product-listing-video::-webkit-media-controls-overlay-play-button,
-.product-listing-video::-webkit-media-controls-start-playback-button{
-  display:none!important;
-  -webkit-appearance:none!important;
-}
-</style>
-<script id="modeluxe-video-smooth-playback-final">
-(function(){
-  'use strict';
-  const heroVideo=document.getElementById('storeWelcomeBannerVideo');
-
-  function tryPlay(video){
-    if(!video || !video.isConnected) return;
-    video.muted=true;
-    video.defaultMuted=true;
-    video.volume=0;
-    video.autoplay=true;
-    video.playsInline=true;
-    video.controls=false;
-    video.removeAttribute('controls');
-    video.setAttribute('muted','');
-    video.setAttribute('playsinline','');
-    video.setAttribute('webkit-playsinline','');
-    const p=video.play();
-    if(p && typeof p.catch==='function') p.catch(function(){});
-  }
-
-  if(heroVideo && !heroVideo.dataset.mlmAutoPlayBound){
-    heroVideo.dataset.mlmAutoPlayBound='1';
-    ['loadedmetadata','loadeddata','canplay','playing'].forEach(function(eventName){
-      heroVideo.addEventListener(eventName,function(){
-        if(!heroVideo.classList.contains('hidden')) tryPlay(heroVideo);
-      },{passive:true});
-    });
-    document.addEventListener('visibilitychange',function(){
-      if(!document.hidden && !heroVideo.classList.contains('hidden')) tryPlay(heroVideo);
-    });
-    heroVideo.controls=false;
-    heroVideo.removeAttribute('controls');
-    heroVideo.setAttribute('disablepictureinpicture','');
-    heroVideo.setAttribute('controlslist','nodownload noplaybackrate nofullscreen');
-  }
-
-  /* Keep only the product video nearest the user's viewport playing.
-     This prevents many product clips decoding together on mobile. */
-  let observer=null;
-  let activeVideo=null;
-  window.setupProductListingVideos=function(){
-    if(observer){try{observer.disconnect();}catch(e){}}
-    const videos=Array.from(document.querySelectorAll('#products video.product-listing-video[data-video-src]'));
-    const pauseOthers=function(current){
-      videos.forEach(function(v){
-        if(v!==current && !v.paused) v.pause();
-      });
-    };
-    const activate=function(video){
-      if(activeVideo && activeVideo!==video) activeVideo.pause();
-      activeVideo=video;
-      video.muted=true;
-      video.defaultMuted=true;
-      video.volume=0;
-      video.autoplay=true;
-      video.loop=true;
-      video.playsInline=true;
-      video.controls=false;
-      video.removeAttribute('controls');
-      video.setAttribute('muted','');
-      video.setAttribute('playsinline','');
-      video.setAttribute('webkit-playsinline','');
-      video.preload='metadata';
-      if(!video.dataset.loaded){
-        video.dataset.loaded='1';
-        video.src=video.dataset.videoSrc;
-        video.load();
-      }
-      const playNow=function(){
-        if(activeVideo!==video || !video.isConnected) return;
-        const p=video.play();
-        if(p && typeof p.catch==='function') p.catch(function(){});
-      };
-      if(video.readyState>=2) playNow();
-      else video.addEventListener('canplay',playNow,{once:true});
-    };
-
-    videos.forEach(function(video){
-      video.controls=false;
-      video.removeAttribute('controls');
-      video.setAttribute('disablepictureinpicture','');
-      video.setAttribute('controlslist','nodownload noplaybackrate nofullscreen');
-    });
-
-    if(!('IntersectionObserver' in window)){
-      if(videos.length) activate(videos[0]);
-      return;
-    }
-    observer=new IntersectionObserver(function(entries){
-      entries.forEach(function(entry){
-        const video=entry.target;
-        if(entry.isIntersecting && entry.intersectionRatio>=0.55){
-          activate(video);
-        }else if(activeVideo===video){
-          video.pause();
-          activeVideo=null;
-        }
-      });
-    },{root:null,rootMargin:'40px 0px',threshold:[0,0.55,0.8]});
-    videos.forEach(function(video){observer.observe(video);});
-  };
-
-  window.handleProductVideoReady=function(video){
-    if(!video) return;
-    video.controls=false;
-    video.removeAttribute('controls');
-    const wrap=video.closest('.product-image-wrap');
-    const reveal=function(){
-      if(wrap) wrap.classList.add('video-ready');
-    };
-    if(!video.paused && !video.ended) reveal();
-    else{
-      const p=video.play();
-      if(p && typeof p.catch==='function') p.catch(function(){});
-      video.addEventListener('playing',reveal,{once:true});
-    }
-  };
-
-  document.addEventListener('visibilitychange',function(){
-    if(document.hidden) return;
-    if(heroVideo && !heroVideo.classList.contains('hidden')) tryPlay(heroVideo);
-    if(activeVideo && activeVideo.isConnected){
-      const p=activeVideo.play();
-      if(p && typeof p.catch==='function') p.catch(function(){});
-    }
-  });
 })();
 </script>
 
