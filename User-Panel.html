@@ -248,6 +248,21 @@ body{min-height:100%;height:auto!important;overflow-y:auto!important;overflow-x:
 .product-image-wrap.has-product-video.video-ready>.product-listing-video{opacity:1}
 .product-image-wrap .product-video-indicator{display:none!important}
 @media(max-width:600px){.product-image-wrap{aspect-ratio:1/1}.product-image-wrap>img,.product-image-wrap>.product-listing-video{height:100%}}
+
+/* PC header navigation: keep all header labels centered as one balanced group. */
+@media (min-width: 900px){
+  .mainnav{
+    justify-content:center!important;
+    gap:clamp(36px,7vw,100px)!important;
+    padding-left:24px!important;
+    padding-right:24px!important;
+    overflow-x:visible!important;
+  }
+  .mainnav button{
+    flex:0 0 auto!important;
+    text-align:center!important;
+  }
+}
 </style>
 
 
