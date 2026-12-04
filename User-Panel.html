@@ -995,6 +995,66 @@ button.cart-added:disabled{opacity:1!important;}
 }
 </style>
 
+
+<style id="desktop-header-natural-aspect-and-text-fix">
+/* Desktop only: preserve the uploaded header artwork's natural proportions.
+   The previous fixed-height + object-fit:fill rule vertically compressed the logo. */
+@media (min-width: 601px) {
+  .top.header-banner > .topinner.banner-inner {
+    display: block !important;
+    position: relative !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    line-height: 0 !important;
+  }
+
+  .top.header-banner > .topinner.banner-inner > #storeHeaderBannerImage,
+  .top.header-banner > .topinner.banner-inner > .header-banner-image {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 1536 / 294 !important;
+    object-fit: contain !important;
+    object-position: center center !important;
+    transform: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .top.header-banner > .topinner.banner-inner > .banner-search {
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    line-height: normal !important;
+  }
+
+  .top.header-banner > .mainnav {
+    min-height: 56px !important;
+    height: auto !important;
+    align-items: center !important;
+    line-height: 1.25 !important;
+  }
+
+  .top.header-banner > .mainnav button {
+    min-height: 52px !important;
+    height: auto !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1.25 !important;
+    font-size: clamp(14px, 1.15vw, 18px) !important;
+    white-space: nowrap !important;
+  }
+}
+</style>
+
 </head>
 <body>
 <header class="top header-banner"><div class="topinner banner-inner">
