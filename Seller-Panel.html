@@ -454,11 +454,39 @@ async function uploadVideoToR2(file){
  const allowed=["video/mp4","video/webm"],ext=(file.name||"").toLowerCase().split(".").pop();
  if(!allowed.includes(file.type)&&!["mp4","webm"].includes(ext))throw new Error("Sirf MP4 ya WebM video upload karein.");
  if(file.size>50*1024*1024)throw new Error("Video 50 MB se chhoti rakhein.");
- const token=await currentUser.getIdToken(true),form=new FormData();form.append("file",file,file.name||"product-video.mp4");
- let res;try{res=await fetch(R2_UPLOAD_URL,{method:"POST",mode:"cors",cache:"no-store",credentials:"omit",headers:{"Authorization":"Bearer "+token},body:form});}
- catch(error){throw new Error("Video upload Worker tak nahi pahunchi: "+(error&&error.message||error));}
+
+ const token=await currentUser.getIdToken(true);
+ const form=new FormData();
+ form.append("file",file,file.name||"product-video.mp4");
+
+ let res;
+ try{
+  res=await fetch(R2_UPLOAD_URL,{
+   method:"POST",mode:"cors",cache:"no-store",credentials:"omit",
+   headers:{"Authorization":"Bearer "+token},body:form
+  });
+ }catch(networkError){
+  // Diagnostic health endpoint is public/read-only. It helps separate
+  // Worker reachability from a blocked POST preflight/CORS request.
+  let healthDetail="";
+  try{
+   const health=await fetch(R2_UPLOAD_URL.replace(/\/upload$/,"/health"),{
+    method:"GET",mode:"cors",cache:"no-store",credentials:"omit"
+   });
+   const healthBody=await health.json().catch(()=>({}));
+   healthDetail=health.ok&&healthBody.success
+    ? " Worker online hai; upload POST/preflight CORS ya request path mein issue hai."
+    : " Worker health check HTTP "+health.status+" de raha hai.";
+  }catch(healthError){
+   healthDetail=" Worker /health bhi browser se nahi khul raha. Internet, DNS, Worker domain ya browser network check karein. ("+(healthError&&healthError.message||healthError)+")";
+  }
+  throw new Error("Video upload request fail hui: "+(networkError&&networkError.message||networkError)+"."+healthDetail);
+ }
+
  const result=await res.json().catch(()=>({}));
- if(!res.ok||!result.success||!result.url)throw new Error(result.error||("Video upload failed (HTTP "+res.status+"). Worker par video upload permission/size limit check karein."));
+ if(!res.ok||!result.success||!result.url){
+  throw new Error(result.error||("Video upload failed (HTTP "+res.status+"). Worker/R2 settings check karein."));
+ }
  return result.url;
 }
 
