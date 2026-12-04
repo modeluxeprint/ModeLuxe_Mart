@@ -485,15 +485,20 @@ button.cart-added:disabled{opacity:1!important;}
 #accountSection #authStatus.hidden,#accountSection #authMsg.hidden{display:none!important}
 </style>
 <style id="storefront-dynamic-banner-styles">
-#storeHeaderBannerImage{visibility:hidden}
-
-#storeHeaderBannerImage{cursor:pointer}
-#storeWelcomeHero{display:none!important}
-#storeWelcomeHero.has-custom-banner{display:block!important;position:relative!important;padding:0!important;min-height:0!important;background:transparent!important;overflow:hidden!important;border-radius:0 0 38px 38px}
-#storeWelcomeHero .store-welcome-banner-image,#storeWelcomeHero .store-welcome-banner-video{display:block;width:100%;height:210px;max-height:none;object-fit:cover;object-position:center center;cursor:pointer;border-radius:0 0 38px 38px;background:#031a36}
+/* Keep the banner areas painted from the first frame; never collapse to white while Firebase connects. */
+.top.header-banner{background:#f4c22d!important;min-height:0!important}
+.topinner.banner-inner{background-color:#f4c22d!important}
+#storeHeaderBannerImage{visibility:visible!important;cursor:pointer;background:transparent!important}
+.topinner.banner-inner{min-height:clamp(88px,19.14vw,294px)!important}
+#storeWelcomeHero{display:block!important;position:relative!important;box-sizing:border-box!important;width:100%!important;min-height:210px!important;height:210px!important;padding:0!important;margin:0!important;overflow:hidden!important;border-radius:0 0 38px 38px;background:linear-gradient(115deg,#e8f2ff 0%,#dceaff 48%,#edf5ff 100%)!important}
+#storeWelcomeHero.has-custom-banner{min-height:0!important;height:210px!important;background:transparent!important}
+#storeWelcomeHero .store-welcome-banner-image,#storeWelcomeHero .store-welcome-banner-video{display:block;width:100%;height:210px;max-height:none;object-fit:cover;object-position:center center;cursor:pointer;border-radius:0 0 38px 38px;background:transparent}
+#storeWelcomeHero .hidden{display:none!important}
 #storeWelcomeBannerDots{pointer-events:auto}
-#storeHeaderBannerImage{visibility:hidden}
-@media(min-width:768px){#storeWelcomeHero .store-welcome-banner-image,#storeWelcomeHero .store-welcome-banner-video{height:360px}}
+@media(min-width:768px){
+  #storeWelcomeHero,#storeWelcomeHero.has-custom-banner{height:360px!important;min-height:360px!important}
+  #storeWelcomeHero .store-welcome-banner-image,#storeWelcomeHero .store-welcome-banner-video{height:360px}
+}
 </style>
 <style id="modeluxe-welcome-slider-dots-overlay-fix">
 #storeWelcomeHero.has-custom-banner{position:relative!important;overflow:hidden!important;}
@@ -1686,7 +1691,10 @@ async function showWelcomeBannerSlide(index){
   hero.classList.add('has-custom-banner');hero.classList.remove('banner-pending');
   updateWelcomeBannerDots();
 }
-async function applyStorefrontBanners(data){
+async function applyStorefrontBanners(data,fromLocalCache=false){
+  if(!fromLocalCache){
+    try{localStorage.setItem('modeluxe_storefront_banner_cache_v1',JSON.stringify(data||{}));}catch(cacheError){console.warn('Banner cache save skipped:',cacheError);}
+  }
   const h=data&&data.header||{},v=data&&data.hero||{};
   const slides=Array.isArray(v.slides)?v.slides.filter(x=>x&&x.imageUrl):[];
   const nextSlides=slides.length?slides:(v.imageUrl?[{imageUrl:v.imageUrl,mediaType:v.mediaType||(/\\.(mp4|webm)(?:[?#].*)?$/i.test(v.imageUrl)?'video':'image'),linkUrl:v.linkUrl||''}]:[]);
@@ -1716,8 +1724,17 @@ async function applyStorefrontBanners(data){
     const dots=document.getElementById('storeWelcomeBannerDots');if(dots){dots.innerHTML='';dots.classList.add('hidden');}
   }
 }
-// Do not render an old locally-cached banner first. Fetch the initial banner only
-// after Firebase confirms a live connection, then subscribe for subsequent changes.
+// Paint the last successfully loaded Admin banner immediately to avoid a blank header/hero.
+// Firebase remains the source of truth and smoothly replaces this cache when the server responds.
+try{
+  const cachedBannerText=localStorage.getItem('modeluxe_storefront_banner_cache_v1');
+  if(cachedBannerText){
+    const cachedBannerData=JSON.parse(cachedBannerText);
+    applyStorefrontBanners(cachedBannerData,true);
+  }
+}catch(cacheReadError){console.warn('Cached homepage banner unavailable:',cacheReadError);}
+
+// Load the current server banner and then subscribe for live Admin changes.
 if(db){
   const bannerRef=db.ref('storefrontBanners');
   const connectedRef=db.ref('.info/connected');
