@@ -1132,6 +1132,64 @@ button.cart-added:disabled{opacity:1!important;}
 }
 </style>
 
+
+<style id="desktop-header-logo-full-width-fix">
+/* Desktop: render the uploaded 1536x294 header artwork at its full natural width.
+   Do not letterbox it inside a short fixed-height box (that caused yellow side gaps
+   and made the embedded ModeLuxe logo appear tiny). */
+@media (min-width: 900px) {
+  header.top.header-banner {
+    background: #000 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  header.top.header-banner .topinner.banner-inner {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 1536 / 294 !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #000 !important;
+    line-height: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  header.top.header-banner .topinner.banner-inner #storeHeaderBannerImage,
+  header.top.header-banner .topinner.banner-inner .header-banner-image {
+    position: absolute !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 1536 / 294 !important;
+    object-fit: fill !important;
+    object-position: center center !important;
+    transform: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  header.top.header-banner .topinner.banner-inner .banner-search {
+    position: absolute !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    line-height: normal !important;
+  }
+}
+</style>
+
 </head>
 <body>
 <header class="top header-banner"><div class="topinner banner-inner">
