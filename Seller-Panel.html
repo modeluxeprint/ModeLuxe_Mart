@@ -698,7 +698,6 @@ auth.onAuthStateChanged(async user=>{
 
   $("sellerApp").classList.remove("hidden");
   checkAndShowPermissionPopup(user);
-  registerModeLuxePush('seller',user);
   $("sellerBellBtn").classList.remove("hidden");
   $("walletHeaderBtn").classList.remove("hidden");
   fillProfile();
