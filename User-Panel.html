@@ -995,6 +995,190 @@ button.cart-added:disabled{opacity:1!important;}
 }
 </style>
 
+
+
+<style id="modeluxe-final-single-header-cleanup">
+/* FINAL HEADER CLEANUP:
+   Keep only the current banner search input and current cart button.
+   Remove any legacy header controls if older markup is present. */
+.topinner.banner-inner > .search,
+.topinner.banner-inner > #cartTop,
+.topinner.banner-inner > .headlink,
+.topinner.banner-inner > .brandmark,
+.topinner.banner-inner > .logo,
+.topinner.banner-inner > .legacy-search,
+.topinner.banner-inner > .legacy-cart,
+.topinner.banner-inner > [data-legacy-header-control] {
+  display: none !important;
+}
+
+/* Prevent the old startup minimum-height from stretching the header
+   while the Firebase banner image is still loading. */
+.top.header-banner {
+  min-height: 0 !important;
+  height: auto !important;
+}
+.top.header-banner > .topinner.banner-inner {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  height: auto !important;
+  aspect-ratio: 1536 / 294 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  line-height: 0 !important;
+  background: #dca900 !important;
+}
+.top.header-banner > .topinner.banner-inner > #storeHeaderBannerImage {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  object-fit: fill !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* One live search field and one live cart button only. */
+.top.header-banner .banner-search {
+  display: block !important;
+  position: absolute !important;
+  left: 54.5% !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 34% !important;
+  height: 45% !important;
+  min-width: 0 !important;
+  z-index: 20 !important;
+  line-height: normal !important;
+}
+.top.header-banner .banner-search input {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 0 4% 0 22% !important;
+  border: 1px solid #e0e5ed !important;
+  border-radius: 999px !important;
+  outline: none !important;
+  box-shadow: 0 1px 4px #0002 !important;
+  background: #fff !important;
+  color: #263247 !important;
+  caret-color: #075fc4 !important;
+  font: 15px Arial, Helvetica, sans-serif !important;
+  line-height: normal !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+}
+.top.header-banner .banner-wishlist {
+  display: flex !important;
+  position: absolute !important;
+  left: auto !important;
+  right: .7% !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 8.5% !important;
+  height: 64% !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  z-index: 25 !important;
+}
+.top.header-banner .banner-wishlist::before {
+  content: "🛒" !important;
+  display: block !important;
+  color: #fff !important;
+  font-family: Arial, sans-serif !important;
+  font-size: clamp(27px, 5vw, 43px) !important;
+  line-height: 1 !important;
+  text-shadow: 0 1px 3px #8d6800 !important;
+  pointer-events: none !important;
+}
+.top.header-banner .banner-wishlist i#cartTopCount {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  min-width: 22px !important;
+  width: 22px !important;
+  height: 22px !important;
+  line-height: 22px !important;
+  border-radius: 50% !important;
+  background: #ff3030 !important;
+  color: #fff !important;
+  text-align: center !important;
+  font: 700 12px/22px Arial, Helvetica, sans-serif !important;
+  z-index: 30 !important;
+}
+
+/* Desktop: fixed, stable header height from the first paint. */
+@media (min-width: 601px) {
+  .top.header-banner > .topinner.banner-inner {
+    height: clamp(112px, 12.5vw, 150px) !important;
+    min-height: 0 !important;
+    max-height: 150px !important;
+    aspect-ratio: auto !important;
+  }
+  .top.header-banner > .topinner.banner-inner > #storeHeaderBannerImage {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+  }
+  .top.header-banner .banner-search {
+    height: 38% !important;
+  }
+}
+
+/* Mobile keeps the original full-width banner proportions. */
+@media (max-width: 600px) {
+  .top.header-banner > .topinner.banner-inner {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    aspect-ratio: 1536 / 294 !important;
+  }
+  .top.header-banner > .topinner.banner-inner > #storeHeaderBannerImage {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+  .top.header-banner .banner-search {
+    left: 54.5% !important;
+    width: 34% !important;
+    height: 45% !important;
+  }
+  .top.header-banner .banner-search input {
+    padding-left: 22% !important;
+    padding-right: 3% !important;
+    font-size: clamp(10px, 2.3vw, 16px) !important;
+  }
+  .top.header-banner .banner-wishlist {
+    right: .7% !important;
+    width: 8.5% !important;
+  }
+  .top.header-banner .banner-wishlist::before {
+    font-size: clamp(31px, 7vw, 43px) !important;
+  }
+}
+</style>
+
 </head>
 <body>
 <header class="top header-banner"><div class="topinner banner-inner">
