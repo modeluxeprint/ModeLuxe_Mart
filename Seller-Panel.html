@@ -850,31 +850,60 @@ let sellerKnownOrderStates = {};
 // --- Loud Web Audio Beep & Push Notification Fix ---
 function playNotificationSound() {
   try {
-    // Web Audio API का उपयोग ताकि आवाज़ हमेशा तेज और स्पष्ट आए (लो वॉल्यूम की समस्या खत्म)
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    const ctx = new AudioContext();
-    
-    // दो बार बीप बजाने के लिए ऑसिलेटर लूप
-    [0, 200, 400].forEach((delay, index) => {
-      setTimeout(() => {
-        if (ctx.state === 'suspended') ctx.resume();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = index === 2 ? 'square' : 'sine';
-        osc.frequency.setValueAtTime(index === 2 ? 1046.50 : 880, ctx.currentTime); // High pitch alert tone
-        
-        gain.gain.setValueAtTime(0.5, ctx.currentTime); // High volume gain
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
-        
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.3);
-      }, delay);
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) return;
+
+    // एक ही AudioContext बार-बार इस्तेमाल होगा
+    if (!window.sellerAlertAudioContext) {
+      window.sellerAlertAudioContext = new AudioContextClass();
+    }
+
+    const ctx = window.sellerAlertAudioContext;
+
+    if (ctx.state === "suspended") {
+      ctx.resume();
+    }
+
+    const tones = [
+      { frequency: 880, delay: 0 },
+      { frequency: 1046, delay: 350 },
+      { frequency: 880, delay: 700 },
+      { frequency: 1174, delay: 1050 }
+    ];
+
+    tones.forEach(tone => {
+      const startTime = ctx.currentTime + tone.delay / 1000;
+
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(
+        tone.frequency,
+        startTime
+      );
+
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(
+        0.7,
+        startTime + 0.04
+      );
+      gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        startTime + 0.4
+      );
+
+      oscillator.connect(gain);
+      gain.connect(ctx.destination);
+
+      oscillator.start(startTime);
+      oscillator.stop(startTime + 0.42);
     });
+
   } catch (err) {
-    console.warn('Audio context error:', err);
+    console.warn("Seller notification sound error:", err);
   }
 }
 
@@ -886,29 +915,60 @@ function sellerCategoryForNotification(status){
   return 'received';
 }
 
-function sellerAddNotification(id, category, title, detail, playSound = true){
-  const key = String(id) + '|' + category + '|' + String(title);
-  if(sellerNotifications.some(n => n.key === key) || sellerNotificationWriteKeys.has(key)) return;
-  
+function sellerAddNotification(id, category, title, detail, playSound = true) {
+  const key = String(id) + "|" + category + "|" + String(title);
+
+  // Duplicate notification रोकें
+  if (
+    sellerNotifications.some(n => n.key === key) ||
+    sellerNotificationWriteKeys.has(key)
+  ) {
+    return;
+  }
+
   const now = new Date();
-  const item = {key, id: String(id), orderId: String(id), category, title, detail, time: now.toLocaleString(), createdAt: now.toISOString(), seen: false};
+
+  const item = {
+    key: key,
+    id: String(id),
+    orderId: String(id),
+    category: category,
+    title: title,
+    detail: detail,
+    time: now.toLocaleString(),
+    createdAt: now.toISOString(),
+    seen: false
+  };
+
   sellerNotifications.unshift(item);
   sellerNotifications = sellerNotifications.slice(0, 100);
-  
+
   sellerRenderNotificationBadges();
   sellerRenderNotificationList();
+
+  // Popup दिखाएँ
   sellerShowDashboardPopup(item);
-  
+
+  // आवाज़ केवल एक बार
   if (playSound) {
     playNotificationSound();
   }
-  
-  if(currentUser && currentUser.uid){
+
+  // Firebase में notification सुरक्षित करें
+  if (currentUser && currentUser.uid) {
     sellerNotificationWriteKeys.add(key);
-    const recordKey = encodeURIComponent(key).replace(/[.#$\[\]\/]/g, '_');
-    db.ref('sellerNotifications/' + currentUser.uid + '/' + recordKey).set(item).catch(err => {
+
+    const recordKey = encodeURIComponent(key)
+      .replace(/[.#$[\]\/]/g, "_");
+
+    db.ref(
+      "sellerNotifications/" +
+      currentUser.uid +
+      "/" +
+      recordKey
+    ).set(item).catch(err => {
       sellerNotificationWriteKeys.delete(key);
-      console.warn('Notification save failed', err && err.message);
+      console.warn("Notification save failed", err);
     });
   }
 }
@@ -942,35 +1002,60 @@ function sellerRenderNotificationList(){
   `).join('') : '<p class="muted">Abhi koi notification nahi hai.</p>';
 }
 
-function sellerShowDashboardPopup(newItem){
-  // सुनिश्चित करें कि आवाज़ और पॉप-अप दोनों एक साथ ट्रिगर हों
-  playNotificationSound();
-  
+function sellerShowDashboardPopup(newItem) {
   const unread = sellerNotifications.filter(n => !n.seen);
-  if(!unread.length) return;
-  
-  let pop = document.getElementById('sellerNewOrderPopup');
-  if(!pop){
-    pop = document.createElement('div');
-    pop.id = 'sellerNewOrderPopup';
-    pop.style.cssText = 'position:fixed;right:16px;top:80px;z-index:99999;width:min(380px,calc(100vw - 24px));background:#fff;border:2px solid #075fc4;border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,0.25);';
+
+  if (!unread.length) return;
+
+  let pop = document.getElementById("sellerNewOrderPopup");
+
+  if (!pop) {
+    pop = document.createElement("div");
+    pop.id = "sellerNewOrderPopup";
+
+    pop.style.cssText =
+      "position:fixed;right:16px;top:80px;z-index:99999;" +
+      "width:min(380px,calc(100vw - 24px));" +
+      "background:#fff;border:2px solid #075fc4;" +
+      "border-radius:16px;padding:16px;" +
+      "box-shadow:0 12px 40px rgba(0,0,0,.25);";
+
     document.body.appendChild(pop);
   }
-  
+
   const rows = unread.slice(0, 5).map(n => `
-    <div style="background:#eff6ff;border:1px solid #dbe5f1;padding:9px;border-radius:10px;margin-bottom:8px">
+    <div style="background:#eff6ff;border:1px solid #dbe5f1;
+      padding:10px;border-radius:10px;margin-bottom:8px">
       <b style="color:#075fc4">${esc(n.title)}</b>
-      <div style="font-size:13px;color:#111827;margin-top:2px">${esc(n.detail)}</div>
+      <div style="font-size:13px;color:#111827;margin-top:3px">
+        ${esc(n.detail)}
+      </div>
     </div>
-  `).join('');
-  
+  `).join("");
+
   pop.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <h3 style="margin:0;color:#075fc4;font-size:18px">📦 New Order Alert!</h3>
-      <button type="button" onclick="document.getElementById('sellerNewOrderPopup')?.remove()" style="background:none;border:none;font-size:16px;cursor:pointer">✕</button>
+    <div style="display:flex;justify-content:space-between;
+      align-items:center;margin-bottom:10px">
+      <h3 style="margin:0;color:#075fc4;font-size:18px">
+        📦 New Order Alert!
+      </h3>
+      <button type="button"
+        onclick="document.getElementById('sellerNewOrderPopup')?.remove()"
+        style="background:none;color:#111;border:0;font-size:20px">
+        ✕
+      </button>
     </div>
+
     <div style="max-height:45vh;overflow:auto">${rows}</div>
-    <button type="button" onclick="sellerAcknowledgeAllNotifications(); document.getElementById('sellerOrdersTab')?.click();" style="display:block;width:100%;margin-top:10px;background:#075fc4;color:#fff;border:none;padding:10px;border-radius:10px;font-weight:700;cursor:pointer">View Orders &amp; Acknowledge</button>
+
+    <button type="button"
+      onclick="sellerAcknowledgeAllNotifications();
+      document.getElementById('sellerOrdersTab')?.click();"
+      style="display:block;width:100%;margin-top:10px;
+      background:#075fc4;color:#fff;padding:12px;
+      border:0;border-radius:10px;font-weight:800">
+      View Orders &amp; Acknowledge
+    </button>
   `;
 }
 
@@ -1047,14 +1132,23 @@ function startSellerOrders(){
     db.ref('sellerNotifications/' + currentUser.uid).off('value', sellerNotificationListener);
   }
   sellerNotificationListener = snap => {
-    const raw = snap.val() || {};
-    sellerNotifications = Object.entries(raw).map(([recordKey, n]) => ({
-      ...n, key: n.key || decodeURIComponent(recordKey)
-    })).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0, 200);
-    sellerRenderNotificationBadges();
-    sellerRenderNotificationList();
-    if(sellerNotifications.some(n => !n.seen)) sellerShowDashboardPopup();
-  };
+  const raw = snap.val() || {};
+
+  sellerNotifications = Object.entries(raw)
+    .map(([recordKey, n]) => ({
+      ...n,
+      key: n.key || decodeURIComponent(recordKey)
+    }))
+    .sort((a, b) =>
+      String(b.createdAt || "").localeCompare(
+        String(a.createdAt || "")
+      )
+    )
+    .slice(0, 200);
+
+  sellerRenderNotificationBadges();
+  sellerRenderNotificationList();
+};
   db.ref('sellerNotifications/' + currentUser.uid).on('value', sellerNotificationListener, err => console.warn('Seller notifications load failed', err && err.message));
   
   db.ref('courierPartners').on('value', s => {
