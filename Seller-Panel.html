@@ -529,7 +529,7 @@ async function registerModeLuxePush(role, user) {
         const permission = await Notification.requestPermission();
         if (permission !== 'granted') return false;
       }
-      const sw = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+      const sw = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
       await navigator.serviceWorker.ready;
       const messaging = firebase.messaging();
       const token = await messaging.getToken({ vapidKey: MLM_FCM_VAPID_KEY, serviceWorkerRegistration: sw });
