@@ -4009,13 +4009,31 @@ $("year").textContent=new Date().getFullYear();categories();renderProducts();sta
     const loader=document.getElementById("mlmBrandRefreshLoader");
     if(loader)loader.classList.remove("mlm-loader-active");
   }
-  // Do not cover the storefront during ordinary startup; the loader is used
-  // only for the custom pull-to-refresh gesture.
+
+  // Native browser refresh (F5 / Ctrl+R / browser refresh button) on desktop
+  // and mobile: mark the outgoing page, then show the same branded loader on
+  // the newly loaded Home page for a full 3.8 seconds.
+  const refreshStampKey="mlmBrandRefreshStampV2";
+  function markNativeRefresh(){
+    try{sessionStorage.setItem(refreshStampKey,String(Date.now()));}catch(e){}
+  }
+  window.addEventListener("beforeunload",markNativeRefresh);
+  window.addEventListener("pagehide",markNativeRefresh);
+  try{
+    const refreshStamp=Number(sessionStorage.getItem(refreshStampKey)||0);
+    sessionStorage.removeItem(refreshStampKey);
+    if(refreshStamp&&Date.now()-refreshStamp<15000){
+      showLoader();
+      window.setTimeout(hideLoader,3800);
+    }
+  }catch(e){}
+
+  // The custom pull-to-refresh gesture uses the same loader and minimum time.
   window.modeluxeSoftRefresh=async function(){
     if(running)return;
     running=true;
     const refreshStartedAt=Date.now();
-    const minimumLogoVisibleMs=3800; // Keep the branded M animation visible for about 3.8 seconds.
+    const minimumLogoVisibleMs=3800; // Minimum visible duration on both desktop and mobile.
     showLoader();
     try{
       const dbRef=window.MLM_CART_DB;
