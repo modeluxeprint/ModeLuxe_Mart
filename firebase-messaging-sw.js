@@ -1,6 +1,11 @@
-/* ModeLuxe Mart Firebase Messaging service worker */
-importScripts('https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js');
+/* ModeLuxe Mart Firebase Messaging Service Worker */
+
+importScripts(
+  "https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"
+);
+importScripts(
+  "https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-compat.js"
+);
 
 firebase.initializeApp({
   apiKey: "AIzaSyBu5BiTQssyHdRBQXi2vmlZRGYby-SuSiQ",
@@ -14,37 +19,65 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
-// Handles background push notifications when the app is closed or locked
+/* Background Push Notification */
 messaging.onBackgroundMessage((payload) => {
   const notif = payload.notification || {};
-  const title = notif.title || "📦 ModeLuxe Mart: New Order!";
+  const data = payload.data || {};
+
+  const orderId = data.orderId || data.order_id || Date.now();
+
+  const title =
+    notif.title || "📦 ModeLuxe Mart: New Order!";
+
   const options = {
-    body: notif.body || "Aapke paas ek naya order aaya hai.",
+    body:
+      notif.body || "Aapke paas ek naya order aaya hai.",
+
     icon: "/favicon.ico",
     badge: "/favicon.ico",
-    tag: 'modeluxe-order-alert',
-    vibrate: [300, 100, 300, 100, 300],
+
+    // हर ऑर्डर की अलग notification पहचान
+    tag: "modeluxe-order-" + orderId,
+
+    renotify: true,
     requireInteraction: true,
-    data: payload.data || { url: './Seller-Panel.html' }
+    vibrate: [300, 100, 300, 100, 300],
+
+    data: {
+      url: data.url || "./Seller-Panel.html",
+      orderId: String(orderId)
+    }
   };
 
-  self.registration.showNotification(title, options);
+  return self.registration.showNotification(title, options);
 });
 
-// Opens the appropriate panel when the notification is clicked
-self.addEventListener('notificationclick', (event) => {
+/* Notification Click */
+self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || './Seller-Panel.html';
-  
+
+  const targetUrl =
+    event.notification.data?.url || "./Seller-Panel.html";
+
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      for (let client of windowClients) {
-        if (client.url.includes('Seller-Panel') && 'focus' in client) {
+    clients.matchAll({
+      type: "window",
+      includeUncontrolled: true
+    }).then((windowClients) => {
+
+      for (const client of windowClients) {
+        if (
+          client.url.includes("Seller-Panel") &&
+          "focus" in client
+        ) {
           return client.focus();
         }
       }
+
       if (clients.openWindow) {
-        return clients.openWindow(new URL(targetUrl, self.location.origin).href);
+        return clients.openWindow(
+          new URL(targetUrl, self.location.origin).href
+        );
       }
     })
   );
