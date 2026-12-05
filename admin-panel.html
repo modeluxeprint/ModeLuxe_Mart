@@ -625,69 +625,151 @@ async function sendOTP(){
     const r=await fetch(ADMIN_WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'admin_send',phone,password}),signal:controller.signal});
     const raw=await r.text();let j={};try{j=JSON.parse(raw)}catch{}
     if(!r.ok||j.success!==true||!j.requestId)throw Error(j.message||('Worker response error (HTTP '+r.status+').'));
-    pendingPhone=phone;requestId=j.requestId;$('otpArea').classList.remove('hidden');setMsg('OTP भेज दिया गया है। SMS में मिला नया OTP डालें।');addNotification('OTP request sent','Admin password verify हुआ और OTP request स्वीकार हुई।','success');
+    pendingPhone = phone;
+requestId = j.requestId;
+
+sessionStorage.setItem('modeluxeAdminOtpRequestId', j.requestId);
+sessionStorage.setItem('modeluxeAdminOtpPhone', phone);
+
+$('otpArea').classList.remove('hidden');setMsg('OTP भेज दिया गया है। SMS में मिला नया OTP डालें।');addNotification('OTP request sent','Admin password verify हुआ और OTP request स्वीकार हुई।','success');
   }catch(e){
     const msg=e.name==='AbortError'?'Cloudflare Worker से 20 सेकंड में जवाब नहीं आया। Worker/OTP provider जाँचें और फिर प्रयास करें।':(e.message||'OTP भेजने में समस्या हुई।');
     setMsg('Login error: '+msg);addNotification('OTP request failed',msg,'error');
   }finally{clearTimeout(timer);$('sendBtn').disabled=false;}
 }
-async function verifyOTP(){
-  const phone=$('phone').value.trim(),otp=$('otp').value.trim();
-  if(phone!==pendingPhone||!requestId){setMsg('पहले Password सत्यापित करके नया OTP भेजें।');return;}
-  if(!/^\d{6}$/.test(otp)){setMsg('6 अंकों का OTP डालें।');addNotification('OTP validation failed','छह अंकों का OTP नहीं डाला गया।','error');return;}
+async function verifyOTP() {
+  const phone = $('phone').value.trim();
+  const otp = $('otp').value.trim();
 
-  const controller=new AbortController();
-  const fetchTimer=setTimeout(()=>controller.abort(),20000);
-  let stage='Worker से OTP verify response';
-  try{
-    $('verifyBtn').disabled=true;
-    setMsg('चरण 1/2: Cloudflare Worker OTP जाँच रहा है…');
+  const savedRequestId =
+    sessionStorage.getItem('modeluxeAdminOtpRequestId') || requestId;
 
-    const r=await fetch(ADMIN_WORKER,{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action:'admin_verify',requestId,otpCode:otp}),
-      signal:controller.signal
+  const savedPhone =
+    sessionStorage.getItem('modeluxeAdminOtpPhone') || pendingPhone;
+
+  if (phone !== savedPhone || !savedRequestId) {
+    setMsg('OTP request ID nahi mila. Password verify karke naya OTP bhejein.');
+    return;
+  }
+
+  if (!/^\d{6}$/.test(otp)) {
+    setMsg('6 अंकों का OTP डालें।');
+    return;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+
+  let stage = 'Worker OTP verification';
+
+  try {
+    $('verifyBtn').disabled = true;
+
+    setMsg('चरण 1/2: OTP Worker से verify हो रहा है…');
+
+    const payload = {
+      action: 'admin_verify',
+      requestId: savedRequestId,
+      otpCode: otp
+    };
+
+    console.log('Admin OTP Verify:', {
+      action: payload.action,
+      requestIdSuffix: savedRequestId.slice(-8),
+      phoneMatched: phone === savedPhone
     });
-    const raw=await r.text();
-    let j={};
-    try{j=JSON.parse(raw)}catch{}
-    if(!r.ok||j.success!==true||j.verified!==true||!j.customToken){
-      const detail=j.message||('HTTP '+r.status+(raw?': '+raw.slice(0,180):''));
-      throw Error('Worker ne OTP accept nahi kiya. '+detail);
+
+    const response = await fetch(ADMIN_WORKER, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+
+    const raw = await response.text();
+
+    let result = {};
+
+    try {
+      result = JSON.parse(raw);
+    } catch (_) {
+      throw new Error('Worker ka response valid JSON nahi hai: ' + raw.slice(0, 150));
     }
 
-    clearTimeout(fetchTimer);
-    stage='Firebase custom token login';
-    setMsg('चरण 2/2: OTP सही है। Admin Session शुरू हो रहा है…');
+    console.log('Admin OTP Worker Response:', {
+      status: response.status,
+      success: result.success,
+      verified: result.verified,
+      message: result.message
+    });
 
-    // Firebase LOCAL persistence must be ready before custom-token sign-in.
-    const persistenceOk = await adminPersistenceReady;
-    if (!persistenceOk) throw new Error('Is browser mein Firebase LOCAL session save nahi ho pa raha. Browser site data / cookies allow karke Chrome mein dobara try karein.');
-    const credential = await auth.signInWithCustomToken(j.customToken);
-    if (!credential || !credential.user || !auth.currentUser) {
-      throw new Error('Firebase session create nahi hua. Network check karke dobara login karein.');
+    if (
+      !response.ok ||
+      result.success !== true ||
+      result.verified !== true ||
+      !result.customToken
+    ) {
+      throw new Error(
+        result.message ||
+        'OTP verification failed. HTTP ' + response.status
+      );
     }
 
-    signedInPhone=phone;
+    stage = 'Firebase Custom Token Login';
+
+    setMsg('चरण 2/2: OTP सही है। Firebase Admin Session शुरू हो रहा है…');
+
+    // Firebase login must complete successfully.
+    await auth.signInWithCustomToken(result.customToken);
+
+    signedInPhone = phone;
+
     if (auth.currentUser) {
-      registerModeLuxePush('admin',auth.currentUser);
+      registerModeLuxePush('admin', auth.currentUser);
     }
-    
-    $('adminPassword').value='';
+
+    sessionStorage.removeItem('modeluxeAdminOtpRequestId');
+    sessionStorage.removeItem('modeluxeAdminOtpPhone');
+
+    requestId = '';
+    pendingPhone = '';
+
+    $('otp').value = '';
+    $('adminPassword').value = '';
+
     $('loginPanel').classList.add('hidden');
     $('logoutBtn').classList.remove('hidden');
-    addNotification('OTP verified','OTP सत्यापित हुआ; passkey verification बाकी है।','success');
+
+    addNotification(
+      'OTP verified',
+      'OTP verified successfully. Passkey verification बाकी है।',
+      'success'
+    );
+
     showDeviceLockAfterOtp();
-  }catch(e){
-    const msg=e.name==='AbortError'
-      ?'Cloudflare Worker से 20 सेकंड में जवाब नहीं आया।'
-      :('अटकने वाला चरण: '+stage+'. '+(e.message||'अज्ञात त्रुटि'));
-    setMsg(msg);
-    addNotification('OTP verification failed',msg,'error');
-  }finally{
-    clearTimeout(fetchTimer);
-    $('verifyBtn').disabled=false;
+
+  } catch (error) {
+
+    const message = error.name === 'AbortError'
+      ? 'Worker response timeout. Dobara try karein.'
+      : 'अटकने वाला चरण: ' + stage + '. ' +
+        (error.message || 'Unknown error');
+
+    console.error('Admin OTP verification error:', error);
+
+    setMsg(message);
+
+    addNotification(
+      'OTP verification failed',
+      message,
+      'error'
+    );
+
+  } finally {
+    clearTimeout(timer);
+    $('verifyBtn').disabled = false;
   }
 }
 // Device-local password + Android passkey gate, adapted from the existing ModeLuxe Mart file.
