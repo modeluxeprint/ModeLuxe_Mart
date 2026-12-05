@@ -943,6 +943,8 @@ function sellerRenderNotificationList(){
 }
 
 function sellerShowDashboardPopup(newItem){
+  // सुनिश्चित करें कि आवाज़ और पॉप-अप दोनों एक साथ ट्रिगर हों
+  playNotificationSound();
   
   const unread = sellerNotifications.filter(n => !n.seen);
   if(!unread.length) return;
@@ -1051,7 +1053,7 @@ function startSellerOrders(){
     })).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0, 200);
     sellerRenderNotificationBadges();
     sellerRenderNotificationList();
-    // Existing unread notifications are shown in the bell only; don't replay old alerts on refresh.
+    if(sellerNotifications.some(n => !n.seen)) sellerShowDashboardPopup();
   };
   db.ref('sellerNotifications/' + currentUser.uid).on('value', sellerNotificationListener, err => console.warn('Seller notifications load failed', err && err.message));
   
@@ -1228,7 +1230,7 @@ function startSellerOrders(){
  sellerDeliveredSyncTimer=setInterval(sellerSyncDeliveredOrders,30000);
  sellerNotificationWriteKeys.clear();
  if(sellerNotificationListener){db.ref('sellerNotifications/'+currentUser.uid).off('value',sellerNotificationListener);}
- sellerNotificationListener=snap=>{const raw=snap.val()||{};sellerNotifications=Object.entries(raw).map(([recordKey,n])=>({...n,key:n.key||decodeURIComponent(recordKey)})).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,200);sellerRenderNotificationBadges();sellerRenderNotificationList();// Existing unread notifications are shown in the bell only; don't replay old alerts on refresh.};
+ sellerNotificationListener=snap=>{const raw=snap.val()||{};sellerNotifications=Object.entries(raw).map(([recordKey,n])=>({...n,key:n.key||decodeURIComponent(recordKey)})).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,200);sellerRenderNotificationBadges();sellerRenderNotificationList();if(sellerNotifications.some(n=>!n.seen))sellerShowDashboardPopup();};
  sellerListen('sellerNotifications/'+currentUser.uid,'value',sellerNotificationListener,err=>console.warn('Seller notifications load failed',err&&err.message));
  sellerListen("courierPartners","value",s=>{activeCourierPartners=Object.fromEntries(Object.entries(s.val()||{}).filter(([id,p])=>p&&p.active));$("sellerCourierPartnersStatus").textContent=Object.keys(activeCourierPartners).length?"Active courier API partners: "+Object.values(activeCourierPartners).map(p=>p.name).join(", "):"Admin ne abhi koi active courier API partner configure nahi kiya.";renderSellerOrders();});
  const ownRef=sellerListen("sellerOrders/"+currentUser.uid,"value",s=>{
