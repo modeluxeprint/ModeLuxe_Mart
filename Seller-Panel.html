@@ -1061,22 +1061,67 @@ function sellerShowDashboardPopup(newItem) {
 
 async function sellerAcknowledgeAllNotifications(){
   const unread = sellerNotifications.filter(n => !n.seen);
+
   if(!unread.length){
     document.getElementById('sellerNewOrderPopup')?.remove();
     return;
   }
+
   const stamp = new Date().toISOString();
-  unread.forEach(n => { n.seen = true; n.seenAt = stamp; });
+
+  unread.forEach(n => {
+    n.seen = true;
+    n.seenAt = stamp;
+  });
+
   sellerRenderNotificationBadges();
   sellerRenderNotificationList();
   document.getElementById('sellerNewOrderPopup')?.remove();
-  
+
   if(currentUser && currentUser.uid){
-    const writes = unread.map(n => {
-      const recordKey = encodeURIComponent(n.key).replace(/[.#$\[\]\/]/g, '_');
-      return db.ref('sellerNotifications/' + currentUser.uid + '/' + recordKey).update({seen: true, seenAt: stamp});
+    const writes = [];
+
+    unread.forEach(n => {
+      const recordKey = encodeURIComponent(n.key)
+        .replace(/[.#$[\]\/]/g, '_');
+
+      // Existing notification record
+      writes.push(
+        db.ref(
+          'sellerNotifications/' +
+          currentUser.uid + '/' + recordKey
+        ).update({
+          seen: true,
+          seenAt: stamp
+        })
+      );
+
+      // Push acknowledgement record
+      const orderId = String(n.orderId || n.id || '');
+
+      if(orderId && /^[A-Za-z0-9_-]{1,128}$/.test(orderId)){
+        writes.push(
+          db.ref(
+            'sellerPushStatus/' +
+            currentUser.uid + '/' + orderId
+          ).update({
+            seen: true,
+            seenAt: stamp
+          })
+        );
+      }
     });
-    await Promise.allSettled(writes);
+
+    const results = await Promise.allSettled(writes);
+
+    results.forEach((result, index) => {
+      if(result.status === 'rejected'){
+        console.warn(
+          'Notification acknowledgement save failed:',
+          result.reason
+        );
+      }
+    });
   }
 }
 
