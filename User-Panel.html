@@ -1474,6 +1474,13 @@ window.selectProductVariant=function(index){
 };
 window.getSelectedProductVariant=function(id){const overlay=document.getElementById("productDetailOverlay");if(!overlay||overlay.classList.contains("hidden"))return null;return String(window.activeProductVariantProductId)===String(id)?(window.activeProductVariant||null):null;};
 function formatEstimatedDelivery(days){const d=new Date();d.setDate(d.getDate()+Math.max(1,Number(days)||5));return d.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});}
+function formatProductDeliveryEstimate(product){
+ const days=Math.max(0,Number(product.deliveryDays)||0),hours=Math.max(0,Number(product.deliveryHours)||0),minutes=Math.max(0,Number(product.deliveryMinutes)||0);
+ if(["Grocery","Fruits","Vegetables","Fast Food"].includes(String(product.category||""))&&(hours>0||minutes>0||days>0)){
+  const parts=[];if(days)parts.push(days+" दिन");if(hours)parts.push(hours+" घंटे");if(minutes)parts.push(minutes+" मिनट");return parts.join(" ");
+ }
+ return formatEstimatedDelivery(product.deliveryDays);
+}
 function getProductReviews(id){return (window.sharedProductReviews||[]).filter(r=>String(r.productId)===String(id)).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));}
 function getProductSpecificationRows(product){
  const raw=product&&(product.specifications??product.specs??product.productSpecifications);
@@ -1591,7 +1598,7 @@ async function checkProductDeliveryPin(){
  }
  if(!rule.local||rule.allIndia){
   result.textContent="इस Category के लिए All India Delivery चालू है।";result.style.color="#147a45";
-  if(deliveryEstimate)deliveryEstimate.textContent="🚚 अनुमानित डिलीवरी: "+formatEstimatedDelivery(days);return;
+  if(deliveryEstimate)deliveryEstimate.textContent="🚚 अनुमानित डिलीवरी: "+formatProductDeliveryEstimate(p);return;
  }
  if(rule.reason==="shop_location_missing"){
   const msg="Admin Panel में पहले Shop Location Map पर Fix करके Save करें।";
@@ -1609,7 +1616,7 @@ async function checkProductDeliveryPin(){
   }
   result.textContent="डिलीवरी उपलब्ध है। PIN Code क्षेत्र की अनुमानित दूरी "+eligibility.distanceKm.toFixed(2)+" KM / सीमा "+eligibility.maxKm+" KM।";
   result.style.color="#147a45";
-  if(deliveryEstimate)deliveryEstimate.textContent="🚚 अनुमानित डिलीवरी: "+formatEstimatedDelivery(days)+" · दूरी PIN Code क्षेत्र के अनुमानित केन्द्र से निकाली गई है, घर के exact पते से नहीं।";
+  if(deliveryEstimate)deliveryEstimate.textContent="🚚 अनुमानित डिलीवरी: "+formatProductDeliveryEstimate(p)+" · दूरी PIN Code क्षेत्र के अनुमानित केन्द्र से निकाली गई है, घर के exact पते से नहीं।";
  }catch(err){
   result.textContent=err&&err.message||"PIN Code की लोकेशन जाँची नहीं जा सकी।";
   result.style.color="#b42318";if(deliveryEstimate)deliveryEstimate.textContent=result.textContent;
@@ -2246,7 +2253,7 @@ function startUserProductsListener(){
   if(userProductsListener)db.ref("sellerProducts").off("value",userProductsListener);
   userProductsListener=snap=>{
     const raw=snap.val()||{};
-    products=Object.entries(raw).map(([id,p])=>{p=p||{};return {id:String(id),name:String(p.name||p.productName||""),price:Number(p.price||p.sellingPrice||0),category:String(p.category||"Other"),image:String(p.imageUrl||p.imageURL||p.image||p.img||p.photoUrl||p.photo||p.imageData||(Array.isArray(p.imageUrls)?p.imageUrls[0]:"")||""),images:(Array.isArray(p.imageUrls)?p.imageUrls:(Array.isArray(p.images)?p.images:[])).filter(Boolean).length?(Array.isArray(p.imageUrls)?p.imageUrls:p.images).filter(Boolean):[String(p.imageUrl||p.imageURL||p.image||p.img||p.photoUrl||p.photo||p.imageData||"")].filter(Boolean),quantity:String(p.quantity||p.weight||"1"),unit:String(p.unit||"Piece"),stock:Number(p.stock??p.quantityInStock??0),stockUnit:String(p.stockUnit||p.unit||"Piece"),description:String(p.description||p.details||p.productDescription||""),specifications:p.specifications??p.specs??p.productSpecifications??"",brand:String(p.brand||""),variants:Array.isArray(p.variants)?p.variants:[],deliveryDays:Number(p.deliveryDays||0),returnPolicy:String(p.returnPolicy||"As per store policy"),size:p.size||p.sizes||p.variant||p.productSize||"",seller:String(p.seller||p.sellerName||""),sellerUid:String(p.sellerUid||""),sellerPaused:p.sellerPaused===true,videoUrl:String(p.videoUrl||p.videoURL||p.productVideoUrl||p.productVideo||p.videoLink||p.video||"")};}).filter(p=>p.name);
+    products=Object.entries(raw).map(([id,p])=>{p=p||{};return {id:String(id),name:String(p.name||p.productName||""),price:Number(p.price||p.sellingPrice||0),category:String(p.category||"Other"),image:String(p.imageUrl||p.imageURL||p.image||p.img||p.photoUrl||p.photo||p.imageData||(Array.isArray(p.imageUrls)?p.imageUrls[0]:"")||""),images:(Array.isArray(p.imageUrls)?p.imageUrls:(Array.isArray(p.images)?p.images:[])).filter(Boolean).length?(Array.isArray(p.imageUrls)?p.imageUrls:p.images).filter(Boolean):[String(p.imageUrl||p.imageURL||p.image||p.img||p.photoUrl||p.photo||p.imageData||"")].filter(Boolean),quantity:String(p.quantity||p.weight||"1"),unit:String(p.unit||"Piece"),stock:Number(p.stock??p.quantityInStock??0),stockUnit:String(p.stockUnit||p.unit||"Piece"),description:String(p.description||p.details||p.productDescription||""),specifications:p.specifications??p.specs??p.productSpecifications??"",brand:String(p.brand||""),variants:Array.isArray(p.variants)?p.variants:[],deliveryDays:Number(p.deliveryDays||0),deliveryHours:Number(p.deliveryHours||0),deliveryMinutes:Number(p.deliveryMinutes||0),returnPolicy:String(p.returnPolicy||"As per store policy"),size:p.size||p.sizes||p.variant||p.productSize||"",seller:String(p.seller||p.sellerName||""),sellerUid:String(p.sellerUid||""),sellerPaused:p.sellerPaused===true,videoUrl:String(p.videoUrl||p.videoURL||p.productVideoUrl||p.productVideo||p.videoLink||p.video||"")};}).filter(p=>p.name);
     if(activeCategory!=="All"&&!products.some(p=>p.category===activeCategory))activeCategory="All";
     categories();renderProducts();
     const sharedProductId=new URLSearchParams(location.search).get("productId");
