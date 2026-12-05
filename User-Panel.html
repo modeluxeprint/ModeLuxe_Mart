@@ -4014,6 +4014,8 @@ $("year").textContent=new Date().getFullYear();categories();renderProducts();sta
   window.modeluxeSoftRefresh=async function(){
     if(running)return;
     running=true;
+    const refreshStartedAt=Date.now();
+    const minimumLogoVisibleMs=3800; // Keep the branded M animation visible for about 3.8 seconds.
     showLoader();
     try{
       const dbRef=window.MLM_CART_DB;
@@ -4043,6 +4045,11 @@ $("year").textContent=new Date().getFullYear();categories();renderProducts();sta
     }catch(error){
       console.warn("ModeLuxe Home refresh could not complete:",error);
     }finally{
+      // Even when Firebase responds instantly, keep the M logo + orbit visible
+      // long enough to feel like a deliberate branded refresh.
+      const elapsed=Date.now()-refreshStartedAt;
+      const remaining=Math.max(0,minimumLogoVisibleMs-elapsed);
+      if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));
       hideLoader();
       running=false;
     }
