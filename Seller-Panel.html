@@ -1864,20 +1864,25 @@ function checkAndShowPermissionPopup(user) {
   }
 }
 
-document.getElementById("grantPermissionBtn")?.addEventListener("click", async () => {
+// ModeLuxe Permission Button - Event Delegation
+document.addEventListener("click", async function(event) {
+
+  const permissionBtn = event.target.closest("#grantPermissionBtn");
+  if (!permissionBtn) return;
+
   const user = auth.currentUser;
   if (!user) return;
 
-  const btn = document.getElementById("grantPermissionBtn");
-  if (btn) btn.disabled = true;
+  permissionBtn.disabled = true;
 
   try {
-    // Notification permission
+
+    // Notification Permission
     if ("Notification" in window && Notification.permission === "default") {
       await Notification.requestPermission();
     }
 
-    // Location permission
+    // Location Permission
     if ("geolocation" in navigator) {
       await new Promise((resolve) => {
         navigator.geolocation.getCurrentPosition(
@@ -1888,7 +1893,7 @@ document.getElementById("grantPermissionBtn")?.addEventListener("click", async (
       });
     }
 
-    // Register FCM after permission request
+    // Register FCM Token
     if ("Notification" in window && Notification.permission === "granted") {
       await registerModeLuxePush("seller", user);
     }
@@ -1896,15 +1901,18 @@ document.getElementById("grantPermissionBtn")?.addEventListener("click", async (
     document.getElementById("permissionModal")?.classList.add("hidden");
 
     showSellerNotice(
-      "Permission setup complete. Notification aur location status check kar sakte hain.",
+      "Notification aur Location permission setup complete.",
       "success"
     );
 
   } catch (error) {
     console.error("Permission setup error:", error);
+    showSellerNotice("Permission setup mein error aaya.", "error");
+
   } finally {
-    if (btn) btn.disabled = false;
+    permissionBtn.disabled = false;
   }
+
 });
 </script>
  <!-- ModeLuxe Notification & Location Permission Popup -->
