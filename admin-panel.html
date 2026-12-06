@@ -630,6 +630,8 @@ requestId = j.requestId;
 
 sessionStorage.setItem('modeluxeAdminOtpRequestId', j.requestId);
 sessionStorage.setItem('modeluxeAdminOtpPhone', phone);
+localStorage.setItem('modeluxeAdminOtpRequestId', j.requestId);
+localStorage.setItem('modeluxeAdminOtpPhone', phone);
 
 $('otpArea').classList.remove('hidden');setMsg('OTP भेज दिया गया है। SMS में मिला नया OTP डालें।');addNotification('OTP request sent','Admin password verify हुआ और OTP request स्वीकार हुई।','success');
   }catch(e){
@@ -642,9 +644,11 @@ async function verifyOTP() {
   const otp = $('otp').value.trim();
 
   const savedRequestId =
+    localStorage.getItem('modeluxeAdminOtpRequestId') ||
     sessionStorage.getItem('modeluxeAdminOtpRequestId') || requestId;
 
   const savedPhone =
+    localStorage.getItem('modeluxeAdminOtpPhone') ||
     sessionStorage.getItem('modeluxeAdminOtpPhone') || pendingPhone;
 
   if (phone !== savedPhone || !savedRequestId) {
@@ -732,6 +736,8 @@ async function verifyOTP() {
 
     sessionStorage.removeItem('modeluxeAdminOtpRequestId');
     sessionStorage.removeItem('modeluxeAdminOtpPhone');
+    localStorage.removeItem('modeluxeAdminOtpRequestId');
+    localStorage.removeItem('modeluxeAdminOtpPhone');
 
     requestId = '';
     pendingPhone = '';
