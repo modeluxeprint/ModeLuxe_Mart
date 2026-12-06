@@ -1217,63 +1217,64 @@ function startSellerReturnRequests(){
  });
 }
 
-function startSellerOrders(){
-  if(!currentUser) return;
+function startSellerOrders() {
+  if (!currentUser) return;
+  sellerDeliveredSyncUnsupported = false;
+  if (sellerDeliveredSyncTimer) clearInterval(sellerDeliveredSyncTimer);
+  sellerSyncDeliveredOrders();
+  sellerDeliveredSyncTimer = setInterval(sellerSyncDeliveredOrders, 60000);
+
   sellerNotificationWriteKeys.clear();
-  
-  if(sellerNotificationListener){
-    db.ref('sellerNotifications/' + currentUser.uid).off('value', sellerNotificationListener);
+  if (sellerNotificationListener) {
+    db.ref("sellerNotifications/" + currentUser.uid).off("value", sellerNotificationListener);
   }
   sellerNotificationListener = snap => {
-  const raw = snap.val() || {};
+    const raw = snap.val() || {};
+    sellerNotifications = Object.entries(raw)
+      .map(([recordKey, n]) => ({ ...n, key: n.key || decodeURIComponent(recordKey) }))
+      .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")))
+      .slice(0, 200);
+    sellerRenderNotificationBadges();
+    sellerRenderNotificationList();
+    if (sellerNotifications.some(n => !n.seen)) sellerShowDashboardPopup();
+  };
+  sellerListen("sellerNotifications/" + currentUser.uid, "value", sellerNotificationListener, err => {
+    console.warn("Seller notifications load failed", err && err.message);
+  });
 
-  sellerNotifications = Object.entries(raw)
-    .map(([recordKey, n]) => ({
-      ...n,
-      key: n.key || decodeURIComponent(recordKey)
-    }))
-    .sort((a, b) =>
-      String(b.createdAt || "").localeCompare(
-        String(a.createdAt || "")
-      )
-    )
-    .slice(0, 200);
-
-  sellerRenderNotificationBadges();
-  sellerRenderNotificationList();
-};
-  db.ref('sellerNotifications/' + currentUser.uid).on('value', sellerNotificationListener, err => console.warn('Seller notifications load failed', err && err.message));
-  
-  db.ref('courierPartners').on('value', s => {
-    activeCourierPartners = Object.fromEntries(Object.entries(s.val()||{}).filter(([id, p]) => p && p.active));
-    const statusEl = document.getElementById("sellerCourierPartnersStatus");
-    if(statusEl) statusEl.textContent = Object.keys(activeCourierPartners).length ? "Active courier API partners: " + Object.values(activeCourierPartners).map(p => p.name).join(", ") : "Admin ne active courier API partner configure nahi kiya.";
+  sellerListen("courierPartners", "value", s => {
+    activeCourierPartners = Object.fromEntries(
+      Object.entries(s.val() || {}).filter(([id, p]) => p && p.active)
+    );
+    const statusEl = $("sellerCourierPartnersStatus");
+    if (statusEl) {
+      statusEl.textContent = Object.keys(activeCourierPartners).length
+        ? "Active courier API partners: " + Object.values(activeCourierPartners).map(p => p.name).join(", ")
+        : "Admin ne abhi koi active courier API partner configure nahi kiya.";
+    }
     renderSellerOrders();
   });
-  
-  const ownRef = db.ref("sellerOrders/" + currentUser.uid);
-  ownRef.on("value", s => {
+
+  sellerListen("sellerOrders/" + currentUser.uid, "value", s => {
     const incoming = s.val() || {};
     const incomingIds = Object.keys(incoming);
-    
-    if(sellerOrderInitialSnapshot){
+    if (sellerOrderInitialSnapshot) {
       sellerKnownOrderIds = new Set(incomingIds);
       sellerOrderInitialSnapshot = false;
     } else {
       incomingIds.forEach(id => {
-        if(!sellerKnownOrderIds.has(id)){
+        if (!sellerKnownOrderIds.has(id)) {
           sellerKnownOrderIds.add(id);
           const orderObj = incoming[id] || {};
-          sellerAddNotification(id, 'received', 'New order received', 'Order #' + id + ' · ' + (orderObj.customerName || 'Customer'), true);
+          sellerAddNotification(id, "received", "New order received", "Order #" + id + " · " + (orderObj.customerName || "Customer"));
         }
       });
     }
-    
     sellerOrderRows = incoming;
     renderSellerOrders();
   }, e => {
-    const listEl = document.getElementById("sellerOrdersList");
-    if(listEl) listEl.textContent = "Seller orders load nahi hue: " + e.message;
+    const listEl = $("sellerOrdersList");
+    if (listEl) listEl.textContent = "Seller orders load nahi hue: " + e.message;
   });
 }
 function sellerMarkCategorySeen(category){
@@ -1391,22 +1392,48 @@ function renderSellerOrders(){
   return `<article class="product order-card${isNewOrder?' is-new-order':''}">${productImage?`<img class="order-thumb" src="${esc(productImage)}" alt="Product">`:`<div class="order-thumb" style="display:grid;place-items:center">📦</div>`}<div>${isNewOrder?'<span class="new-order-label">NEW ORDER</span><br>':''}<b>Order #${esc(id)}</b><div class="meta">${esc(o.customerName||"")} · ${esc(displayedStatus)}</div><div class="meta">${itemSummary||'Item details unavailable'}</div><div class="meta">${esc(o.shippingAddress||"")} · PIN ${esc(o.pin||"")}</div>${o.courierTracking?`<div class="meta">Courier: ${esc(o.courierName||"")} · AWB: ${esc(o.courierTracking)}</div>`:""}${canUpdate?`<div class="actions order-status-actions"><button class="${isProcessing?'primary':'secondary'}" onclick="sellerSetOrderStatus('${esc(id)}','Processing')" ${processingDone?'disabled':''}>${isProcessing?'✓ Seller Processing':'Mark Seller Processing'}</button><button class="${isShipped?'primary':'secondary'}" onclick="sellerSetOrderStatus('${esc(id)}','Shipped')" ${!processingDone||isShipped?'disabled':''}>${isShipped?'✓ Shipped':'Mark Shipped'}</button><button class="secondary invoice-compact" onclick="downloadSellerInvoice(&quot;${esc(id)}&quot;)">Print Invoice</button></div>`:`<div class="actions order-status-actions"><button class="secondary invoice-compact" onclick="downloadSellerInvoice(&quot;${esc(id)}&quot;)">Print Invoice</button></div><div class="hint">Order status locked / completed.</div>`}</div></article>`;
  }).join("")||"Is category mein abhi koi order nahi hai.";
 }
-let sellerDeliveredSyncTimer=null;
-let sellerDeliveredSyncRunning=false;
-async function sellerSyncDeliveredOrders(){
- if(!currentUser||sellerDeliveredSyncRunning)return;
- sellerDeliveredSyncRunning=true;
- try{
-  const user=currentUser;
-  const token=await user.getIdToken(true);
-  const response=await fetch(MLM_PUSH_REGISTER_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action:"syncSellerDeliveredOrders"})});
-  const result=await response.json().catch(()=>({}));
-  if(!response.ok||result.success===false)throw new Error(result.error||("HTTP "+response.status));
-  if(currentUser&&currentUser.uid===user.uid&&Number(result.synced||0)>0){
-   console.info("Delivered seller orders synced:",result.synced);
+let sellerDeliveredSyncTimer = null;
+let sellerDeliveredSyncRunning = false;
+let sellerDeliveredSyncUnsupported = false;
+
+async function sellerSyncDeliveredOrders() {
+  if (!currentUser || sellerDeliveredSyncRunning || sellerDeliveredSyncUnsupported) return;
+  sellerDeliveredSyncRunning = true;
+  try {
+    const user = currentUser;
+    const token = await user.getIdToken(true);
+    const response = await fetch(MLM_PUSH_REGISTER_URL, {
+      method: "POST",
+      mode: "cors",
+      cache: "no-store",
+      credentials: "omit",
+      headers: {
+        "Authorization": "Bearer " + token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ action: "syncSellerDeliveredOrders" })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 400 || response.status === 404) {
+      sellerDeliveredSyncUnsupported = true;
+      if (sellerDeliveredSyncTimer) {
+        clearInterval(sellerDeliveredSyncTimer);
+        sellerDeliveredSyncTimer = null;
+      }
+      console.info("Delivered order sync endpoint returned", response.status, "— background retry paused.");
+      return;
+    }
+    if (!response.ok || result.success === false) {
+      throw new Error(result.error || ("HTTP " + response.status));
+    }
+    if (currentUser && currentUser.uid === user.uid && Number(result.synced || 0) > 0) {
+      console.info("Delivered seller orders synced:", result.synced);
+    }
+  } catch (e) {
+    console.warn("Delivered order sync skipped:", e && e.message || e);
+  } finally {
+    sellerDeliveredSyncRunning = false;
   }
- }catch(e){console.warn("Delivered order sync failed; it will retry automatically",e&&e.message);}
- finally{sellerDeliveredSyncRunning=false;}
 }
 function startSellerOrders(){
  if(!currentUser)return;
