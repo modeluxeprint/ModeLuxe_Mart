@@ -516,39 +516,92 @@ let authMode="login",currentUser=null,sellerProfile={},myProducts={},productList
 const MLM_FCM_VAPID_KEY = "BDZgsxujXpp3DxzknHd1U67faM0yidEBbQe7XvaikNZH75XdzyyX2k_wBiywRja--0-FgEvVLTSzwNSp3fknoQk";
 const MLM_PUSH_REGISTER_URL = "https://modeluxe-order-sync.vaishumodeluxe.workers.dev/";
 let mlmPushRegistrationPromise = null;
+ 
+// ModeLuxe Mart GitHub Web Push registration (FCM + foreground alert).
+const MLM_FCM_VAPID_KEY = "BDZgsxujXpp3DxzknHd1U67faM0yidEBbQe7XvaikNZH75XdzyyX2k_wBiywRja--0-FgEvVLTSzwNSp3fknoQk";
+const MLM_PUSH_REGISTER_URL = "https://modeluxe-order-sync.vaishumodeluxe.workers.dev/";
+let mlmPushRegistrationPromise = null;
+let mlmForegroundMessageAttached = false;
+
 async function registerModeLuxePush(role, user) {
   if (!user || !user.uid) return false;
-  if (!('serviceWorker' in navigator) || !('Notification' in window) || !firebase.messaging) {
-    console.info('Push notifications are not supported in this browser/WebView.'); return false;
+  if (!("serviceWorker" in navigator) || !("Notification" in window) || !firebase.messaging) {
+    console.info("Push notifications are not supported in this browser/WebView.");
+    return false;
   }
-  if (Notification.permission === 'denied') { console.info('Push permission is blocked by browser settings.'); return false; }
+  if (Notification.permission === "denied") {
+    console.info("Push permission is blocked by browser settings.");
+    return false;
+  }
   if (mlmPushRegistrationPromise) return mlmPushRegistrationPromise;
+
   mlmPushRegistrationPromise = (async () => {
     try {
-      if (Notification.permission === 'default') {
+      if (Notification.permission === "default") {
         const permission = await Notification.requestPermission();
-        if (permission !== 'granted') return false;
+        if (permission !== "granted") return false;
       }
-      const sw = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+
+      const swUrl = new URL("./firebase-messaging-sw.js", window.location.href).href;
+      const swScope = new URL("./", window.location.href).pathname;
+      const sw = await navigator.serviceWorker.register(swUrl, { scope: swScope });
       await navigator.serviceWorker.ready;
+
       const messaging = firebase.messaging(panelFirebaseApp);
-      const token = await messaging.getToken({ vapidKey: MLM_FCM_VAPID_KEY, serviceWorkerRegistration: sw });
-      if (!token) throw new Error('FCM token nahi mila.');
-      const idToken = await user.getIdToken();
+      if (!mlmForegroundMessageAttached && typeof messaging.onMessage === "function") {
+        mlmForegroundMessageAttached = true;
+        messaging.onMessage(payload => {
+          const notif = (payload && payload.notification) || {};
+          const data = (payload && payload.data) || {};
+          const title = notif.title || data.title || "New Seller Alert";
+          const body = notif.body || data.body || "";
+          const orderId = data.orderId || data.id || Date.now();
+          if (typeof sellerAddNotification === "function") {
+            sellerAddNotification(orderId, "received", title, body, true);
+          } else if (typeof playNotificationSound === "function") {
+            playNotificationSound();
+          }
+        });
+      }
+
+      const token = await messaging.getToken({
+        vapidKey: MLM_FCM_VAPID_KEY,
+        serviceWorkerRegistration: sw
+      });
+      if (!token) throw new Error("FCM token nahi mila.");
+
+      const idToken = await user.getIdToken(true);
       const response = await fetch(MLM_PUSH_REGISTER_URL, {
-        method: 'POST', mode: 'cors', cache: 'no-store', credentials: 'omit',
-        headers: { 'Authorization': 'Bearer ' + idToken, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'registerToken', role, uid: user.uid, token })
+        method: "POST",
+        mode: "cors",
+        cache: "no-store",
+        credentials: "omit",
+        headers: {
+          "Authorization": "Bearer " + idToken,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          action: "registerToken",
+          role,
+          uid: user.uid,
+          token,
+          platform: "web"
+        })
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok || result.success === false) throw new Error(result.error || ('Token registration failed: HTTP ' + response.status));
-      console.info('ModeLuxe push token registered for', role);
+      if (!response.ok || result.success === false) {
+        throw new Error(result.error || ("Token registration failed: HTTP " + response.status));
+      }
+      console.info("ModeLuxe push token registered for", role);
       return true;
     } catch (error) {
-      console.warn('ModeLuxe push registration failed:', error && error.message || error);
+      console.warn("ModeLuxe push registration failed:", error && error.message || error);
       return false;
-    } finally { mlmPushRegistrationPromise = null; }
+    } finally {
+      mlmPushRegistrationPromise = null;
+    }
   })();
+
   return mlmPushRegistrationPromise;
 }
 
