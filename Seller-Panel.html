@@ -512,10 +512,6 @@ async function uploadVideoToR2(file){
 auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(e=>console.error("Auth persistence setup failed:",e));
 const $=id=>document.getElementById(id);
 let authMode="login",currentUser=null,sellerProfile={},myProducts={},productListener=null;
-// ModeLuxe Mart Firebase Cloud Messaging registration (web push).
-const MLM_FCM_VAPID_KEY = "BDZgsxujXpp3DxzknHd1U67faM0yidEBbQe7XvaikNZH75XdzyyX2k_wBiywRja--0-FgEvVLTSzwNSp3fknoQk";
-const MLM_PUSH_REGISTER_URL = "https://modeluxe-order-sync.vaishumodeluxe.workers.dev/";
-let mlmPushRegistrationPromise = null;
  
 // ModeLuxe Mart GitHub Web Push registration (FCM + foreground alert).
 const MLM_FCM_VAPID_KEY = "BDZgsxujXpp3DxzknHd1U67faM0yidEBbQe7XvaikNZH75XdzyyX2k_wBiywRja--0-FgEvVLTSzwNSp3fknoQk";
