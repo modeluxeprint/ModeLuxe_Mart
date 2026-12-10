@@ -337,6 +337,11 @@ const db=adminFirebaseApp.database();
 const auth=adminFirebaseApp.auth();
 
 const R2_UPLOAD_URL="https://modeluxe-r2-upload.vaishumodeluxe.workers.dev/upload";
+
+const R2_DELETE_URL=R2_UPLOAD_URL.replace(/\/upload$/,"/delete");
+function getOwnedR2Key(mediaUrl){try{const u=new URL(String(mediaUrl||""));if(u.origin!==new URL(R2_UPLOAD_URL).origin||u.pathname!=="/file")return "";const key=u.searchParams.get("key")||"";return /^[A-Za-z0-9_-]+\/[a-f0-9-]+\.(jpg|png|webp|gif|mp4|webm)$/i.test(key)?key:"";}catch(_){return "";}}
+async function deleteR2Media(mediaUrl){const key=getOwnedR2Key(mediaUrl);if(!key||!auth.currentUser)return false;try{const token=await auth.currentUser.getIdToken(true);const res=await fetch(R2_DELETE_URL,{method:"POST",mode:"cors",cache:"no-store",credentials:"omit",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({key})});const result=await res.json().catch(()=>({}));if(!res.ok||!result.success){console.warn("R2 cleanup failed:",result.error||res.status,key);return false;}return true;}catch(e){console.warn("R2 cleanup request failed:",e);return false;}}
+async function deleteReplacedR2Media(oldUrls,newUrls){const keep=new Set((newUrls||[]).filter(Boolean));for(const url of [...new Set((oldUrls||[]).filter(Boolean))])if(!keep.has(url))await deleteR2Media(url);}
 async function uploadImageToR2(file){
   if(!auth.currentUser)throw new Error("Admin Firebase login missing hai. Dobara login karein.");
   if(!file||!file.type||!file.type.startsWith("image/"))throw new Error("Valid image select karein.");
@@ -441,9 +446,10 @@ async function saveStorefrontBanner(which){
         if(!/^https?:\/\//i.test(mediaUrl)){msg.textContent='Media '+(i+1)+' ka valid Image / Video URL nahi hai.';return;}
         slides.push({imageUrl:mediaUrl,mediaType,linkUrl});
       }
+      const previousHero=storefrontBannerCache.hero||{};const oldHeroUrls=(Array.isArray(previousHero.slides)?previousHero.slides.map(x=>x&&x.imageUrl):[previousHero.imageUrl]).filter(Boolean);const newHeroUrls=slides.map(x=>x.imageUrl).filter(Boolean);
       const data={slides,imageUrl:slides[0].imageUrl,mediaType:slides[0].mediaType,linkUrl:slides[0].linkUrl||'',intervalMs:5000,updatedAt:new Date().toISOString(),updatedBy:auth.currentUser&&auth.currentUser.uid||''};
       msg.textContent='Welcome banner Firebase mein save ho raha hai…';
-      await db.ref('storefrontBanners/hero').set(data);storefrontBannerCache.hero=data;
+      await db.ref('storefrontBanners/hero').set(data);storefrontBannerCache.hero=data;await deleteReplacedR2Media(oldHeroUrls,newHeroUrls);
       urlInput.value=slides.map(x=>x.imageUrl).join('\\n');fileInput.value='';renderWelcomeSlidePreviews(slides);
       msg.textContent=slides.length+' Welcome banner image/video aur unke alag links successfully save ho gaye.';
     }catch(e){msg.textContent='Save fail: '+(e.message||e);}return;
@@ -452,13 +458,14 @@ async function saveStorefrontBanner(which){
   const file=fileInput&&fileInput.files&&fileInput.files[0];let imageUrl=(urlInput.value||'').trim();
   try{if(file){msg.textContent='Header photo R2 par upload ho rahi hai…';imageUrl=await uploadImageToR2(file);}if(!imageUrl){msg.textContent='Pehle Header photo upload karein ya Image URL dalein.';return;}
     const linkUrl=(linkInput.value||'').trim();if(linkUrl&&!/^https?:\/\//i.test(linkUrl)){msg.textContent='Link https:// ya http:// se shuru hona chahiye.';return;}
-    const data={imageUrl,linkUrl,updatedAt:new Date().toISOString(),updatedBy:auth.currentUser&&auth.currentUser.uid||''};msg.textContent='Firebase mein save ho raha hai…';await db.ref('storefrontBanners/header').set(data);storefrontBannerCache.header=data;urlInput.value=imageUrl;setStorefrontPreview('header',imageUrl);if(fileInput)fileInput.value='';msg.textContent=cap+' banner successfully save ho gaya.';
+    const oldHeaderUrl=(storefrontBannerCache.header||{}).imageUrl||'';
+    const data={imageUrl,linkUrl,updatedAt:new Date().toISOString(),updatedBy:auth.currentUser&&auth.currentUser.uid||''};msg.textContent='Firebase mein save ho raha hai…';await db.ref('storefrontBanners/header').set(data);storefrontBannerCache.header=data;await deleteReplacedR2Media([oldHeaderUrl],[imageUrl]);urlInput.value=imageUrl;setStorefrontPreview('header',imageUrl);if(fileInput)fileInput.value='';msg.textContent=cap+' banner successfully save ho gaya.';
   }catch(e){msg.textContent='Save fail: '+(e.message||e);}
 }
 async function removeStorefrontBanner(which){
   const msg=$(which==='header'?'storeHeaderMsg':'storeHeroMsg');
   if(!confirm('Custom '+(which==='header'?'Header':'Welcome')+' banner hatana hai?'))return;
-  try{await db.ref('storefrontBanners/'+which).remove();storefrontBannerCache[which]=null;
+  try{const previous=storefrontBannerCache[which]||{};const oldUrls=which==='header'?[previous.imageUrl||'']:(Array.isArray(previous.slides)?previous.slides.map(x=>x&&x.imageUrl):[previous.imageUrl||'']);await db.ref('storefrontBanners/'+which).remove();storefrontBannerCache[which]=null;await deleteReplacedR2Media(oldUrls,[]);
     if(which==='header'){$('storeHeaderUrl').value='';$('storeHeaderLink').value='';$('storeHeaderFile').value='';setStorefrontPreview('header','');}
     else{$('storeHeroUrl').value='';$('storeHeroFile').value='';renderWelcomeSlidePreviews([]);}
     msg.textContent=which==='header'?'Custom header banner hata diya. Header tab tak hidden rahega jab tak Admin naya banner upload nahi karta.':'Custom welcome banner hata diya.';
@@ -1487,6 +1494,7 @@ async function saveProduct(event){
     if(!id)data.createdAt=now;
     $('productMsg').textContent='Product aur photo Firebase mein save ho rahe hain…';
     await ref.update(data);
+    await deleteReplacedR2Media([previous.imageUrl||previous.image||previous.img||''],[imageUrl]);
     $('productMsg').textContent=id?'Product update ho gaya.':'Product save ho gaya.';
     addNotification(id?'Product updated':'Product added',name+' · '+quantity+' '+unit+' · Stock '+stock+' '+stockUnit+' · ₹'+price,'success');
     resetProductForm();showAdminTab('products');renderProducts();
@@ -1496,7 +1504,7 @@ async function saveProduct(event){
   }finally{saveBtn.disabled=false;}
 }
 function editProduct(id){const p=productsData[id];if(!p)return;$('productEditId').value=id;$('productSeller').value=p.seller||'';$('productCategory').value=p.category||'Grocery';$('productName').value=p.name||'';$('productImageFile').value='';$('productImagePreview').src=p.imageUrl||'';$('productImagePreview').classList.toggle('hidden',!p.imageUrl);$('productQty').value=p.quantity||'1';$('productPrice').value=Number(p.price||0);$('productStock').value=Number(p.stock||0);$('productStockUnit').value=p.stockUnit||((['Fruits','Vegetables'].includes(p.category))?'kg':'Piece');$('productDescription').value=p.description||'';updateUnitChoices();$('productUnit').value=p.unit||'Piece';updateProductPreview();$('saveProductBtn').textContent='Update Product';$('productMsg').textContent='Product edit mode mein hai.';window.scrollTo({top:0,behavior:'smooth'});}
-async function deleteProduct(id){if(!signedInPhone||!ADMIN_PHONE_ALLOWLIST.includes(signedInPhone)){alert('Admin login required');return;}const p=productsData[id];if(!p)return;if(!confirm('Product "'+(p.name||id)+'" ko sellerProducts catalogue se delete karna hai?'))return;try{await db.ref('sellerProducts/'+id).remove();addNotification('Product deleted',p.name||id,'error');}catch(e){alert('Delete fail: '+e.message);addNotification('Product delete failed',e.message||'Product delete nahi hua.','error');}}
+async function deleteProduct(id){if(!signedInPhone||!ADMIN_PHONE_ALLOWLIST.includes(signedInPhone)){alert('Admin login required');return;}const p=productsData[id];if(!p)return;if(!confirm('Product "'+(p.name||id)+'" ko sellerProducts catalogue se delete karna hai?'))return;try{await db.ref('sellerProducts/'+id).remove();await deleteReplacedR2Media([p.imageUrl||p.image||p.img||''],[]);addNotification('Product deleted',p.name||id,'error');}catch(e){alert('Delete fail: '+e.message);addNotification('Product delete failed',e.message||'Product delete nahi hua.','error');}}
 function exportCSV(){const rows=[['Order ID','Customer','Phone','Address','Product','Total','Payment','Status','Date'],...Object.entries(ordersData).map(([id,o])=>[id,o.customerName||'',o.customerPhone||'',o.shippingAddress||'',o.product||'',o.totalAmount||0,o.paymentStatus||o.paymentMethod||'',o.status||'',o.dateTime||o.createdAt||''])];const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}));a.download='modeluxe-orders.csv';a.click();URL.revokeObjectURL(a.href);addNotification('Orders exported','Orders की CSV फाइल export की गई।','success');}
 
 // 4-panel owner controls: application decisions, commission and withdrawal approvals.
