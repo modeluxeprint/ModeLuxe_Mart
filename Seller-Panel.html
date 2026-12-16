@@ -1931,7 +1931,7 @@ $("supportTicketForm").addEventListener("submit",async e=>{
  btn.disabled=true;showMsg("ticketMsg","Ticket submit ho raha hai…");
  try{
   const ref=db.ref("supportTickets/seller/"+currentUser.uid).push(),now=new Date().toISOString();
-  const ticket={id:ref.key,ticketNo:"MLM-"+Date.now().toString().slice(-8),sellerUid:currentUser.uid,sellerName:sellerProfile.shopName||"Seller",sellerEmail:currentUser.email||"",subject,message,priority,status:"Pending",createdAt:now,updatedAt:now,adminReply:""};
+  const ticket={id:ref.key,ticketNo:"MLM-"+Date.now().toString().slice(-8),role:"seller",accountType:"seller",uid:currentUser.uid,sellerUid:currentUser.uid,sellerName:sellerProfile.shopName||"Seller",sellerEmail:currentUser.email||"",subject,message,priority,status:"Pending",createdAt:now,updatedAt:now,adminReply:""};
   await ref.set(ticket);$("supportTicketForm").reset();showMsg("ticketMsg","Complaint submit ho gayi. Ticket No: "+ticket.ticketNo,"success");startSellerSupportTickets();
  }catch(err){showMsg("ticketMsg","Ticket submit nahi hui: "+(err.message||err)+". Firebase Rules mein supportTickets/seller/current UID par write/read permission chahiye.","error");}
  finally{btn.disabled=false;}
