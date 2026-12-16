@@ -1354,6 +1354,19 @@ window.loadModeLuxeRazorpay=function(){
       📞 <a href="tel:7818995955">7818995955</a><br/>
       ✉️ <a href="mailto:vaishumodeluxe@gmail.com">vaishumodeluxe@gmail.com</a>
 </div>
+<div class="panel" id="customerSupportBox" style="margin:12px 0;padding:14px">
+ <h3 style="margin:0 0 8px">🎫 Help &amp; Support</h3>
+ <p class="muted">Apni complaint yahan submit karein. Admin ka reply aur ticket status yahin dikhega.</p>
+ <form id="customerSupportForm" class="formgrid">
+  <div class="field full"><label for="customerTicketSubject">Complaint Category *</label><select id="customerTicketSubject" required><option value="">Select problem</option><option>Orders</option><option>Payment / Refund</option><option>Delivery</option><option>Product</option><option>Account / Login</option><option>Other</option></select></div>
+  <div class="field full"><label for="customerTicketPriority">Priority</label><select id="customerTicketPriority"><option value="normal">Normal</option><option value="high">High</option></select></div>
+  <div class="field full"><label for="customerTicketMessage">Complaint Details *</label><textarea id="customerTicketMessage" rows="4" maxlength="2000" required placeholder="Apni problem detail mein likhein..."></textarea></div>
+  <div class="field full"><button type="submit" id="customerRaiseTicketBtn" style="width:100%">Raise Support Ticket</button></div>
+ </form>
+ <p id="customerTicketMsg" class="muted" aria-live="polite"></p>
+ <div class="divider"></div><h3 style="margin:0 0 10px">My Tickets</h3>
+ <div id="customerMyTickets" class="muted">Login karne ke baad aapke tickets yahan dikhenge.</div>
+</div>
 </section>
 <section class="panel hidden" id="profileSection">
 <h2>⚙️ My Profile</h2>
@@ -2572,24 +2585,65 @@ function authMessage(message,isError=false){
   el.classList.remove("hidden");
   el.innerHTML='<div class="notice '+(isError?'error':'success')+'">'+esc(message)+'</div>';
 }
+
+// Customer Support Tickets: each customer can read/write only their own UID branch.
+let customerSupportRef=null,customerSupportListener=null;
+function stopCustomerSupportTickets(){
+ if(customerSupportRef&&customerSupportListener)customerSupportRef.off('value',customerSupportListener);
+ customerSupportRef=null;customerSupportListener=null;
+}
+function startCustomerSupportTickets(user){
+ stopCustomerSupportTickets();
+ const list=$("customerMyTickets");
+ if(!user||!user.uid||!activeUserPhone){
+  if(list)list.textContent='Ticket raise karne aur history dekhne ke liye mobile OTP login karein.';
+  return;
+ }
+ customerSupportRef=db.ref('supportTickets/user/'+String(user.uid));
+ customerSupportListener=snap=>{
+  const rows=Object.entries(snap.val()||{}).sort((x,y)=>String((y[1]||{}).createdAt||'').localeCompare(String((x[1]||{}).createdAt||'')));
+  if(list)list.innerHTML=rows.length?rows.map(([id,t])=>`<article class="msg" style="background:#f8fafc;border:1px solid var(--line);color:var(--text);margin:9px 0"><b>${esc(t.ticketNo||id)}</b> · <b>${esc(t.status||'Pending')}</b><div class="muted">${esc(t.subject||'Other')} · ${esc(t.createdAt||'')}</div><p style="margin:7px 0">${esc(t.message||'')}</p>${t.adminReply?`<div class="notice success"><b>Admin Reply:</b> ${esc(t.adminReply)}</div>`:'<span class="muted">Admin reply ka wait hai.</span>'}</article>`).join(''):'<div class="empty">Abhi koi support ticket nahi hai.</div>';
+ };
+ customerSupportRef.on('value',customerSupportListener,err=>{if(list)list.textContent='Tickets load nahi hue: '+(err.message||err);});
+}
+$("customerSupportForm")?.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const user=auth&&auth.currentUser,btn=$("customerRaiseTicketBtn"),msg=$("customerTicketMsg");
+ if(!user||!activeUserPhone){if(msg)msg.textContent='Pehle mobile OTP se login karein.';return;}
+ const subject=$("customerTicketSubject").value,message=$("customerTicketMessage").value.trim(),priority=$("customerTicketPriority").value;
+ if(!subject||!message){if(msg)msg.textContent='Category aur complaint details bharein.';return;}
+ btn.disabled=true;if(msg)msg.textContent='Ticket submit ho raha hai…';
+ try{
+  const profile=load(userKey("mlm_profile"),{});
+  const ref=db.ref('supportTickets/user/'+user.uid).push(),now=new Date().toISOString();
+  const ticket={id:ref.key,ticketNo:'MLM-'+Date.now().toString().slice(-8),role:'user',accountType:'user',uid:user.uid,userUid:user.uid,userName:profile.name||'Customer',userPhone:activeUserPhone,subject,message,priority,status:'Pending',createdAt:now,updatedAt:now,adminReply:''};
+  await ref.set(ticket);
+  $("customerSupportForm").reset();if(msg)msg.textContent='Complaint submit ho gayi. Ticket No: '+ticket.ticketNo;
+ }catch(err){if(msg)msg.textContent='Ticket submit nahi hui: '+(err.message||err)+' · Firebase Rules mein /supportTickets/user par permission check karein.';}
+ finally{btn.disabled=false;}
+});
+
 function showAuthState(user){
   const status=$("authStatus"),fields=$("otpLoginFields"),logout=$("logoutBtn");
   const uid=String(user&&user.uid||"");
   const match=uid.match(/^phone_91([6-9]\d{9})$/);
   const digits=match?match[1]:"";
   if(user && !digits){
+    stopCustomerSupportTickets();
     switchUserData("");status.className="notice hidden";status.textContent="";
     fields.classList.remove("hidden");logout.classList.add("hidden");authMessage("");
     if($("myOrdersList"))$("myOrdersList").innerHTML='<div class="empty">Please log in with your mobile OTP to view your orders.</div>';
     return;
   }
   if(digits){
-    switchUserData(digits);status.className="notice hidden";status.textContent="";
+    switchUserData(digits);
+    startCustomerSupportTickets(user);status.className="notice hidden";status.textContent="";
     fields.classList.add("hidden");logout.classList.remove("hidden");authMessage("");
     const p=load(userKey("mlm_profile"),{name:"",phone:"",address:"",pin:"",avatar:""});
     p.phone=digits;mlmVolatileStore.setItem(userKey("mlm_profile"),JSON.stringify(p));
     if($("profilePhone"))$("profilePhone").value=digits;
   }else{
+    stopCustomerSupportTickets();
     switchUserData("");status.className="notice hidden";status.textContent="";
     fields.classList.remove("hidden");logout.classList.add("hidden");authMessage("");
     $("profileName").value="";$("profilePhone").value="";$("profileAddress").value="";$("profilePin").value="";$("profileDisplayName").textContent="Your Profile";$("profilePhoto").value="";pendingProfileAvatar="";
