@@ -1302,6 +1302,7 @@ window.loadModeLuxeRazorpay=function(){
 <div class="location-preview hidden" id="locationPreview"></div>
 <input id="deliveryLat" type="hidden"/><input id="deliveryLng" type="hidden"/>
 </div>
+<div class="field full" id="customerAreaField"><label for="customerArea">Delivery Area / Locality</label><input id="customerArea" autocomplete="address-level3" placeholder="जैसे: Jawan Sikandarpur / Aligarh" required=""/></div>
 <div class="field" id="customerPinField"><label for="customerPin">PIN Code</label><input id="customerPin" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required=""/></div>
 <div class="field"><label for="payment">Payment method</label>
 <select id="payment" required="">
@@ -1814,14 +1815,14 @@ function getSavedDeliveryAddress(){if(!activeUserPhone)return null;try{return JS
 function renderSavedDeliveryAddress(){
   const saved=getSavedDeliveryAddress(),card=$("savedAddressCard");
   if(!card)return;
-  const fields=["customerNameField","customerPhoneField","customerAddressField","customerPinField"];
+  const fields=["customerNameField","customerPhoneField","customerAddressField","customerAreaField","customerPinField"];
   if(saved){
     $("savedAddressText").textContent=[saved.name,saved.phone,saved.address,"PIN Code: "+saved.pin].filter(Boolean).join("\n");
     card.classList.remove("hidden");
     $("checkoutSection")?.classList.add("has-saved-address");
     fields.forEach(id=>$(id)?.classList.add("hidden"));
     $("customerName").value=saved.name||"";$("customerPhone").value=saved.phone||"";
-    $("customerAddress").value=saved.address||"";$("customerPin").value=saved.pin||"";
+    $("customerAddress").value=saved.address||"";$("customerArea").value=saved.area||"";$("customerPin").value=saved.pin||"";
     if(saved.latitude)$("deliveryLat").value=saved.latitude;
     if(saved.longitude)$("deliveryLng").value=saved.longitude;
   }else{
@@ -1830,17 +1831,17 @@ function renderSavedDeliveryAddress(){
     fields.forEach(id=>$(id)?.classList.remove("hidden"));
   }
 }
-function editSavedAddress(){$("checkoutSection")?.classList.remove("has-saved-address");["customerNameField","customerPhoneField","customerAddressField","customerPinField"].forEach(id=>$(id)?.classList.remove("hidden"));$("savedAddressCard").classList.add("hidden");$("customerAddress").focus()}
+function editSavedAddress(){$("checkoutSection")?.classList.remove("has-saved-address");["customerNameField","customerPhoneField","customerAddressField","customerAreaField","customerPinField"].forEach(id=>$(id)?.classList.remove("hidden"));$("savedAddressCard").classList.add("hidden");$("customerAddress").focus()}
 function newDeliveryAddress(){
-  ["customerNameField","customerPhoneField","customerAddressField","customerPinField"].forEach(id=>$(id)?.classList.remove("hidden"));
+  ["customerNameField","customerPhoneField","customerAddressField","customerAreaField","customerPinField"].forEach(id=>$(id)?.classList.remove("hidden"));
   $("savedAddressCard").classList.add("hidden");
   $("checkoutSection")?.classList.remove("has-saved-address");
-  ["customerName","customerPhone","customerAddress","customerPin","deliveryLat","deliveryLng"].forEach(id=>$(id).value="");
+  ["customerName","customerPhone","customerAddress","customerArea","customerPin","deliveryLat","deliveryLng"].forEach(id=>$(id).value="");
   $("locationStatus").textContent="नए पते के लिए लोकेशन चुनें।";
   $("customerAddress").focus();
 }
 function rememberDeliveryAddress(order){
-  if(!activeUserPhone)return;mlmVolatileStore.setItem(userKey("mlm_saved_delivery_address"),JSON.stringify({name:order.name,phone:order.phone,address:order.address,pin:order.pin,latitude:order.latitude||"",longitude:order.longitude||""}));
+  if(!activeUserPhone)return;mlmVolatileStore.setItem(userKey("mlm_saved_delivery_address"),JSON.stringify({name:order.name,phone:order.phone,address:order.address,area:order.customerArea||"",pin:order.pin,latitude:order.latitude||"",longitude:order.longitude||""}));
 }
 function addCart(id,variant){
  const key=String(id),p=products.find(x=>String(x.id)===key);
@@ -2166,9 +2167,14 @@ $("orderForm").addEventListener("submit",async e=>{
         }
       }
     }
+    const customerArea=$("customerArea").value.trim();
+    if(!customerArea){
+      if(message)message.innerHTML='<div class="notice error">कृपया Delivery Area / Locality भरें, ताकि सही Delivery Partner को ऑर्डर भेजा जा सके।</div>';
+      $("customerArea").focus();return;
+    }
     const order={
       id:Date.now(),name:$("customerName").value.trim(),phone:$("customerPhone").value.trim(),
-      address:$("customerAddress").value.trim(),latitude:$("deliveryLat").value||"",longitude:$("deliveryLng").value||"",
+      address:$("customerAddress").value.trim(),customerArea,latitude:$("deliveryLat").value||"",longitude:$("deliveryLng").value||"",
       pin,payment:$("payment").value,items:cart.map(x=>({...x})),
       subtotal:getCartSubtotal(),deliveryFee:getDeliveryFee(getCartSubtotal()),total:getCartSubtotal()+getDeliveryFee(getCartSubtotal()),date:new Date().toLocaleString("hi-IN"),
       createdAt:new Date().toISOString(),status:"Order Placed",paymentStatus:$("payment").value==="COD"?"Pending":"Payment Pending"
@@ -2804,6 +2810,8 @@ async function saveOrderToFirebase(order,paymentMethod,paymentStatus,paymentId="
     // Verified account number is stored separately from the delivery contact number.
     customerLoginPhoneDigits:loginDigits,
     shippingAddress:order.address||"",
+    customerArea:order.customerArea||"",
+    shippingArea:order.customerArea||"",
     shippingHouseNo:"",
     shippingStreetNo:"",
     lat:order.latitude||"",
@@ -3204,7 +3212,7 @@ function setLanguage(lang){
   const continueCart=document.querySelector('#cartSection button[onclick*="store"]');if(continueCart)continueCart.textContent=t.continue;
   setText("#checkoutSection h2",t.checkoutTitle);const bn=document.getElementById("backendNotice");if(bn)bn.classList.add("hidden");
   setText('label[for="customerName"]',t.fullName);setText('label[for="customerPhone"]',t.mobile);setText('#savedAddressCard strong',en?"📍 Your delivery address":"📍 Your delivery address");const addressBtns=document.querySelectorAll('#savedAddressCard button');if(addressBtns[0])addressBtns[0].textContent=en?"Change address":"Change address";if(addressBtns[1])addressBtns[1].textContent=en?"+ Add new address":"+ Add new address";
-  setText('label[for="customerAddress"]',t.addressLabel);setText('label[for="customerPin"]',t.pin);
+  setText('label[for="customerAddress"]',t.addressLabel);setText('label[for="customerArea"]',en?"Delivery Area / Locality":"डिलीवरी एरिया / मोहल्ला");setText('label[for="customerPin"]',t.pin);
   setText('label[for="payment"]',t.paymentLabel);setText('#orderForm button[type="submit"]',t.submitOrder);
   const payLabel=document.getElementById("paymentLabel");if(payLabel)payLabel.textContent=document.getElementById("payment").value==="RAZORPAY"?t.onlinePayment:t.cod;
   setText("#paymentModalTitle",t.paymentModalTitle);setText("#codOption small",t.codHint);setText("#onlineOption small",t.onlineHint);setText(".closepay",t.closePayment);
