@@ -37,11 +37,9 @@ messaging.onBackgroundMessage((payload) => {
   const notif = (payload && payload.notification) || {};
   const data = (payload && payload.data) || {};
 
-  // Agar FCM payload mein pehle se 'notification' object hai to browser/FCM khud show karta hai;
-  // double notification rokne ke liye sirf data-only ya missing notification par showNotification chalayein.
-  if (payload && payload.notification && !data.forceShow) {
-    return;
-  }
+  // Firebase onBackgroundMessage callback handle hone par notification ko
+  // explicitly show karein. Pehle notification payload par return ho raha tha,
+  // jis se background mein notification display nahi hota tha.
 
   const orderId = data.orderId || data.order_id || data.id || Date.now();
   const title = notif.title || data.title || "📦 ModeLuxe Mart: New Update!";
@@ -55,6 +53,8 @@ messaging.onBackgroundMessage((payload) => {
     tag: "modeluxe-notif-" + String(orderId),
     renotify: true,
     requireInteraction: true,
+    silent: false,
+    timestamp: Date.now(),
     vibrate: [300, 100, 300, 100, 300],
     data: {
       url: targetUrl,
