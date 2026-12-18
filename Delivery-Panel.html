@@ -137,7 +137,13 @@ async function registerModeLuxePush(role, user) {
         const permission = await Notification.requestPermission();
         if (permission !== 'granted') return false;
       }
-      const sw = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+      // GitHub Pages project site: keep the service worker inside /ModeLuxe_Mart/
+      // instead of registering from the domain root (/).
+      const swScriptUrl = new URL('./firebase-messaging-sw.js', document.baseURI);
+      const swScopeUrl = new URL('./', document.baseURI);
+      const sw = await navigator.serviceWorker.register(swScriptUrl.href, {
+        scope: swScopeUrl.pathname
+      });
       await navigator.serviceWorker.ready;
       const messaging = firebase.messaging();
       const token = await messaging.getToken({ vapidKey: MLM_FCM_VAPID_KEY, serviceWorkerRegistration: sw });
@@ -153,7 +159,12 @@ async function registerModeLuxePush(role, user) {
       console.info('ModeLuxe push token registered for', role);
       return true;
     } catch (error) {
-      console.warn('ModeLuxe push registration failed:', error && error.message || error);
+      console.error('ModeLuxe Delivery push registration failed:', {
+        message: error && error.message || String(error),
+        page: window.location.href,
+        serviceWorkerUrl: new URL('./firebase-messaging-sw.js', document.baseURI).href,
+        permission: ('Notification' in window) ? Notification.permission : 'unsupported'
+      });
       return false;
     } finally { mlmPushRegistrationPromise = null; }
   })();
