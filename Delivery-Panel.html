@@ -143,10 +143,14 @@ async function registerModeLuxePush(role, user) {
       const sw = await navigator.serviceWorker.register(swScriptUrl.href, {
         scope: swScopeUrl.pathname
       });
-      await navigator.serviceWorker.ready;
+      const readyRegistration = await navigator.serviceWorker.ready;
+      const activeRegistration = sw.active ? sw : readyRegistration;
+      if (!activeRegistration || !activeRegistration.active) {
+        throw new Error('Firebase Service Worker active nahi hua. Page reload karke dobara login karein.');
+      }
       // This panel initializes a named Firebase app, not the [DEFAULT] app.
       const messaging = firebase.messaging(panelFirebaseApp);
-      const token = await messaging.getToken({ vapidKey: MLM_FCM_VAPID_KEY, serviceWorkerRegistration: sw });
+      const token = await messaging.getToken({ vapidKey: MLM_FCM_VAPID_KEY, serviceWorkerRegistration: activeRegistration });
       if (!token) throw new Error('FCM token nahi mila.');
       const idToken = await user.getIdToken();
       const response = await fetch(MLM_PUSH_REGISTER_URL, {
@@ -156,7 +160,7 @@ async function registerModeLuxePush(role, user) {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || result.success === false) throw new Error(result.error || ('Token registration failed: HTTP ' + response.status));
-      console.info('ModeLuxe push token registered for', role);
+      console.info('ModeLuxe push token registered for', role, 'scope:', activeRegistration.scope);
       return true;
     } catch (error) {
       console.error('ModeLuxe Delivery push registration failed:', {
