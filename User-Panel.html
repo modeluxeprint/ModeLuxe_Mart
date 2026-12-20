@@ -1559,6 +1559,8 @@ body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea
   padding:0!important;
   margin:0!important;
   box-sizing:border-box!important;
+  -webkit-appearance:none!important;
+  appearance:none!important;
   border:2px solid #fff!important;
   border-radius:13px!important;
   background:linear-gradient(145deg,#8d7bff,#5545e8)!important;
@@ -2119,7 +2121,7 @@ window.loadModeLuxeRazorpay=function(){
 <div class="mlm-otp-screen-head">
   <button type="button" class="mlm-otp-back" id="mlmOtpBack" aria-label="Back to mobile number">‹</button>
   <div class="mlm-mail-illustration" aria-hidden="true">✉</div>
-  <h2>Check your code</h2>
+  <h2>Checking your code</h2>
   <p>We sent a verification code to your mobile number.</p>
 </div>
 
@@ -3493,6 +3495,7 @@ async function verifyLoginOTP(){
   const code=$("loginOtp").value.trim();
   if(!pendingOtpRequestId||pendingOtpPhone!==phone){authMessage("Request an OTP for this mobile number first.",true);return}
   if(!/^\d{4,6}$/.test(code)){authMessage("Enter the 4–6 digit OTP received by SMS.",true);return}
+  const mlmVerifyStartedAt=Date.now();
   try{
     $("mlmLoginCard")?.classList.add("mlm-verifying");
     $("verifyOtpBtn")&&($("verifyOtpBtn").disabled=true);
@@ -3516,6 +3519,7 @@ async function verifyLoginOTP(){
     }
     mlmVolatileStore.setItem("mlm_sms_verified_phone",phone);
     pendingOtpRequestId=null;pendingOtpPhone=null;
+    await new Promise(resolve=>setTimeout(resolve,Math.max(0,5500-(Date.now()-mlmVerifyStartedAt))));
     $("otpVerifyArea").classList.add("hidden");
     authMessage("Mobile OTP verified. You are now signed in.");
     $("mlmLoginCard")?.classList.remove("mlm-verifying");
@@ -4312,98 +4316,158 @@ body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #
 </style>
 
 
-<style id="mlm-reference-six-otp-pills-loader">
-/* Exact reference-style loader: the six real OTP inputs become six orbiting capsules. */
-body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes{
-  display:block!important; visibility:visible!important; opacity:1!important;
-  position:relative!important; box-sizing:border-box!important;
-  width:264px!important; height:264px!important; min-height:264px!important;
-  margin:22px auto 28px!important; padding:0!important;
-  border:0!important; background:transparent!important; overflow:visible!important;
-  transform-origin:50% 50%!important;
-  animation:mlmReferenceOrbit 3.8s linear 1.9s infinite!important;
+
+
+
+<style id="mlm-final-six-box-circle-animation">
+/* Clean verification screen: one heading, no duplicated pseudo text. */
+#mlmLoginCard.mlm-verifying #otpVerifyArea .mlm-otp-screen-head h2{
+  font-size:22px!important;
+  line-height:1.25!important;
+  color:#28283e!important;
+  visibility:visible!important;
 }
-/* Six capsules occupy a circular path. Their text is hidden only during verification. */
-body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit{
-  display:flex!important; align-items:center!important; justify-content:center!important;
-  position:absolute!important; box-sizing:border-box!important;
-  width:38px!important; min-width:38px!important; height:58px!important;
-  margin:0!important; padding:0!important;
-  border:0!important; border-radius:24px!important;
-  color:transparent!important; caret-color:transparent!important;
-  font-size:0!important; text-shadow:none!important;
-  box-shadow:0 3px 12px #7b39db20!important;
-  pointer-events:none!important; outline:0!important;
-  transform-origin:50% 50%!important;
-  opacity:0!important; visibility:visible!important;
-  animation:mlmReferenceCapsuleAssemble 1.45s cubic-bezier(.22,.72,.25,1) both!important;
+body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea .mlm-otp-screen-head h2{
+  font-size:22px!important;
+  line-height:1.25!important;
+  color:#28283e!important;
+  visibility:visible!important;
 }
-/* Ring positions: clockwise from upper-left, with capsule gradients matching the video. */
-body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(1){
-  left:42px!important;top:54px!important;
-  background:linear-gradient(145deg,#ed55df,#bd38e9)!important;
-  --mlm-from-x:-142px;--mlm-from-y:0px;--mlm-tilt:-28deg;
+body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea .mlm-otp-screen-head h2:before,
+body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea .mlm-otp-screen-head h2:after{
+  content:none!important;
+  display:none!important;
+}
+
+/* The actual six OTP inputs assemble into a hexagonal circle.
+   Box 6 starts first, followed by 5, 4, 3, 2 and 1. */
+#mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes{
+  display:block!important;
+  position:relative!important;
+  visibility:visible!important;
+  opacity:1!important;
+  width:224px!important;
+  height:224px!important;
+  min-height:224px!important;
+  box-sizing:border-box!important;
+  margin:28px auto 30px!important;
+  padding:0!important;
+  overflow:visible!important;
+  border:0!important;
+  background:transparent!important;
+  transform-origin:50% 50%!important;
+  animation:mlmSixBoxCircleSpin 3.6s linear 1.9s infinite!important;
+  will-change:transform;
+}
+#mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  position:absolute!important;
+  box-sizing:border-box!important;
+  width:44px!important;
+  min-width:44px!important;
+  height:44px!important;
+  margin:0!important;
+  padding:0!important;
+  border:2px solid #fff!important;
+  border-radius:13px!important;
+  background:linear-gradient(145deg,#8276ff 0%,#5846e8 58%,#4638d4 100%)!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  caret-color:transparent!important;
+  text-align:center!important;
+  font:700 16px/1 Arial,sans-serif!important;
+  box-shadow:0 5px 16px rgba(86,67,225,.28),inset 0 1px 3px rgba(255,255,255,.55)!important;
+  pointer-events:none!important;
+  outline:0!important;
+  opacity:0!important;
+  visibility:visible!important;
+  transform-origin:50% 50%!important;
+  animation:mlmSixBoxAssemble 1s cubic-bezier(.2,.72,.24,1) both!important;
+  will-change:transform,opacity;
+}
+
+/* Clockwise hexagon positions. */
+#mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(1){
+  left:90px!important;top:0!important;
+  --mlm-start-x:-90px;--mlm-start-y:92px;
+  animation-delay:1s!important;
+}
+#mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(2){
+  left:166px!important;top:44px!important;
+  --mlm-start-x:-166px;--mlm-start-y:48px;
+  animation-delay:.8s!important;
+}
+#mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(3){
+  left:166px!important;top:136px!important;
+  --mlm-start-x:-166px;--mlm-start-y:-44px;
+  animation-delay:.6s!important;
+}
+#mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(4){
+  left:90px!important;top:180px!important;
+  --mlm-start-x:-90px;--mlm-start-y:-88px;
+  animation-delay:.4s!important;
+}
+#mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(5){
+  left:14px!important;top:136px!important;
+  --mlm-start-x:62px;--mlm-start-y:-44px;
+  animation-delay:.2s!important;
+}
+#mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(6){
+  left:14px!important;top:44px!important;
+  --mlm-start-x:62px;--mlm-start-y:48px;
   animation-delay:0s!important;
 }
-body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(2){
-  left:88px!important;top:14px!important;
-  background:linear-gradient(145deg,#d84de9,#a53de9)!important;
-  --mlm-from-x:-92px;--mlm-from-y:40px;--mlm-tilt:-12deg;
-  animation-delay:.18s!important;
-}
-body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(3){
-  left:145px!important;top:14px!important;
-  background:linear-gradient(145deg,#bb4be9,#8643e9)!important;
-  --mlm-from-x:-38px;--mlm-from-y:40px;--mlm-tilt:8deg;
-  animation-delay:.36s!important;
-}
-body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(4){
-  left:184px!important;top:54px!important;
-  background:linear-gradient(145deg,#9650ed,#6847e8)!important;
-  --mlm-from-x:0px;--mlm-from-y:0px;--mlm-tilt:28deg;
-  animation-delay:.54s!important;
-}
-body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(5){
-  left:184px!important;top:142px!important;
-  background:linear-gradient(145deg,#8050ed,#5745e5)!important;
-  --mlm-from-x:0px;--mlm-from-y:-88px;--mlm-tilt:-28deg;
-  animation-delay:.72s!important;
-}
-body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(6){
-  left:42px!important;top:142px!important;
-  background:linear-gradient(145deg,#7550eb,#5143df)!important;
-  --mlm-from-x:142px;--mlm-from-y:-88px;--mlm-tilt:28deg;
-  animation-delay:.90s!important;
-}
-@keyframes mlmReferenceCapsuleAssemble{
+
+@keyframes mlmSixBoxAssemble{
   0%{
-    opacity:0; transform:translate(var(--mlm-from-x),var(--mlm-from-y)) scale(.78) rotate(0deg);
-    filter:blur(1.5px);
+    opacity:0;
+    transform:translate(var(--mlm-start-x),var(--mlm-start-y)) scale(.42) rotate(-28deg);
+    filter:blur(2px);
   }
-  58%{
-    opacity:1; transform:translate(0,0) scale(1.08) rotate(var(--mlm-tilt));
+  62%{
+    opacity:1;
+    transform:translate(0,0) scale(1.12) rotate(5deg);
     filter:blur(0);
   }
-  78%{opacity:1;transform:translate(0,0) scale(.96) rotate(var(--mlm-tilt))}
-  100%{opacity:1;transform:translate(0,0) scale(1) rotate(var(--mlm-tilt))}
+  82%{
+    opacity:1;
+    transform:translate(0,0) scale(.96) rotate(-2deg);
+  }
+  100%{
+    opacity:1;
+    transform:translate(0,0) scale(1) rotate(0);
+    filter:blur(0);
+  }
 }
-/* After all six have arrived, rotate the six real capsules together as a slow loader. */
-@keyframes mlmReferenceOrbit{
-  0%{transform:rotate(0deg)}
-  100%{transform:rotate(360deg)}
+@keyframes mlmSixBoxCircleSpin{
+  from{transform:rotate(0deg)}
+  to{transform:rotate(360deg)}
 }
-/* Hide helper text/buttons while the six-cell loader is active. */
-body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #loginOtpLabel,
-body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea .mlm-otp-caption,
-body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea .mlm-otp-hint,
-body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #verifyOtpBtn{
-  display:none!important;visibility:hidden!important;
+
+/* Hide the inactive OTP helper controls while the verification animation runs. */
+#mlmLoginCard.mlm-verifying #otpVerifyArea #loginOtpLabel,
+#mlmLoginCard.mlm-verifying #otpVerifyArea .mlm-otp-caption,
+#mlmLoginCard.mlm-verifying #otpVerifyArea .mlm-otp-hint,
+#mlmLoginCard.mlm-verifying #otpVerifyArea #verifyOtpBtn{
+  display:none!important;
+  visibility:hidden!important;
+}
+#mlmLoginCard.mlm-verifying #otpLoginTitle,
+#mlmLoginCard.mlm-verifying #authStatus{
+  display:none!important;
+}
+@media(max-width:380px){
+  #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes{
+    zoom:.88;
+  }
 }
 @media(prefers-reduced-motion:reduce){
- body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes,
- body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit{
-   animation:none!important;
- }
+  #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes,
+  #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit{
+    animation:none!important;
+  }
 }
 </style>
 
