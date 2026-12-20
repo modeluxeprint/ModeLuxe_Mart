@@ -4228,32 +4228,67 @@ $("year").textContent=new Date().getFullYear();categories();renderProducts();sta
   const verify=document.getElementById('verifyOtpBtn');
   const hint=document.getElementById('mlmOtpHint');
   const authMsg=document.getElementById('authMsg');
+  const verifyArea=document.getElementById('otpVerifyArea');
   if(!grid||!hidden||grid.dataset.ready==='1')return;
   const boxes=Array.from(grid.querySelectorAll('.mlm-otp-digit'));
   if(boxes.length!==6)return;
   grid.dataset.ready='1';
   hidden.value='';
+  let autoVerifyRunning=false;
+  let lastAutoAttempt='';
+  let autoVerifyTimer=null;
+
+  function focusFirst(){
+   if(!verifyArea||verifyArea.classList.contains('hidden'))return;
+   window.setTimeout(()=>{if(!verifyArea.classList.contains('hidden'))boxes[0].focus({preventScroll:true});},120);
+  }
   function sync(){
    hidden.value=boxes.map(x=>x.value).join('').slice(0,6);
    boxes.forEach(x=>x.classList.toggle('filled',!!x.value));
+   if(hidden.value!==lastAutoAttempt)lastAutoAttempt='';
+  }
+  function triggerAutoVerify(){
+   sync();
+   const code=hidden.value;
+   if(code.length!==6||autoVerifyRunning||lastAutoAttempt===code)return;
+   lastAutoAttempt=code;
+   autoVerifyRunning=true;
+   if(hint)hint.textContent='6-digit code entered. Verifying automatically…';
+   window.setTimeout(async()=>{
+    try{
+     if(typeof window.verifyLoginOTP==='function')await window.verifyLoginOTP();
+    }catch(err){console.error('Automatic OTP verification failed:',err);}
+    finally{autoVerifyRunning=false;}
+   },180);
   }
   function fill(value){
    const digits=String(value||'').replace(/\D/g,'').slice(0,6);
    boxes.forEach((box,i)=>box.value=digits[i]||'');
    sync();
    const next=boxes.findIndex(x=>!x.value);
-   boxes[Math.max(0,next<0?5:next)].focus();
+   boxes[Math.max(0,next<0?5:next)].focus({preventScroll:true});
+   if(digits.length===6)triggerAutoVerify();
   }
+
   boxes.forEach((box,index)=>{
+   box.addEventListener('focus',()=>box.select());
    box.addEventListener('input',()=>{
     const raw=box.value.replace(/\D/g,'');
     if(raw.length>1){fill(raw);return;}
     box.value=raw.slice(-1);sync();
-    if(box.value&&index<5)boxes[index+1].focus();
-    if(hidden.value.length===6&&hint)hint.textContent='Code entered. Tap Verify OTP & Log In.';
+    if(box.value&&index<5)boxes[index+1].focus({preventScroll:true});
+    if(hidden.value.length===6){
+     if(hint)hint.textContent='6-digit code entered. Verifying automatically…';
+     triggerAutoVerify();
+    }else if(hint){
+     hint.textContent='Enter the code received by SMS.';
+    }
    });
    box.addEventListener('keydown',e=>{
-    if(e.key==='Backspace'&&!box.value&&index>0){boxes[index-1].focus();boxes[index-1].value='';sync();}
+    if(e.key==='Backspace'){
+     if(box.value){box.value='';sync();}
+     else if(index>0){boxes[index-1].focus();boxes[index-1].value='';sync();}
+    }
     if(e.key==='ArrowLeft'&&index>0){e.preventDefault();boxes[index-1].focus();}
     if(e.key==='ArrowRight'&&index<5){e.preventDefault();boxes[index+1].focus();}
    });
@@ -4262,25 +4297,40 @@ $("year").textContent=new Date().getFullYear();categories();renderProducts();sta
     if(t){e.preventDefault();fill(t);}
    });
   });
+
   hidden.addEventListener('input',()=>{if(hidden.value.length>=4)fill(hidden.value);});
+
+  // If the OTP section is revealed by the existing SMS flow, put the cursor in box 1.
+  if(verifyArea){
+   const areaObserver=new MutationObserver(focusFirst);
+   areaObserver.observe(verifyArea,{attributes:true,attributeFilter:['class','style','hidden']});
+  }
+
   const send=document.getElementById('sendOtpBtn');
   if(send&&!send.dataset.mlmOtpWrapped&&typeof window.sendLoginOTP==='function'){
    const original=window.sendLoginOTP;
    window.sendLoginOTP=async function(){
     const old=send.innerHTML;send.disabled=true;
     send.innerHTML='<span class="mlm-button-spinner"></span> Sending OTP…';
-    try{return await original.apply(this,arguments);}
-    finally{send.disabled=false;send.innerHTML=old;}
+    try{
+     const result=await original.apply(this,arguments);
+     focusFirst();
+     return result;
+    }finally{
+     send.disabled=false;send.innerHTML=old;
+     focusFirst();
+    }
    };
    send.dataset.mlmOtpWrapped='1';
   }
+
   if(verify&&!verify.dataset.mlmOtpWrapped&&typeof window.verifyLoginOTP==='function'){
    const originalVerify=window.verifyLoginOTP;
    window.verifyLoginOTP=async function(){
     sync();
-    if(hidden.value.length<4){
+    if(hidden.value.length!==6){
      grid.classList.remove('is-error');void grid.offsetWidth;grid.classList.add('is-error');
-     if(hint)hint.textContent='Please enter the complete OTP.';
+     if(hint)hint.textContent='Please enter all 6 digits of the OTP.';
      boxes.find(x=>!x.value)?.focus();return;
     }
     const old=verify.innerHTML;verify.classList.add('mlm-is-loading');
@@ -4290,6 +4340,7 @@ $("year").textContent=new Date().getFullYear();categories();renderProducts();sta
    };
    verify.dataset.mlmOtpWrapped='1';
   }
+
   if(authMsg){
    const observer=new MutationObserver(()=>{
     const msg=(authMsg.textContent||'').toLowerCase();
