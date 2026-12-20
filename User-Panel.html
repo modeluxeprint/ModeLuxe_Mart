@@ -2734,6 +2734,8 @@ function showSection(s){
     s="account";
     showToast("Please log in with mobile OTP to continue.");
   }
+  // The guest full-screen OTP design is shown ONLY inside Account, never on app startup/Home.
+  document.body.classList.toggle("mlm-guest-mode",s==="account"&&!activeUserPhone);
   if(s!=="store")wishlistOnly=false;
   const navButtons=document.querySelectorAll(".bottom button");navButtons.forEach(b=>b.classList.remove("nav-selected"));
   const navIndex=(s==="account"||s==="profile"||s==="myorders"?3:(s==="categories"?1:(s==="store"?(wishlistOnly?2:0):-1)));if(navIndex>=0&&navButtons[navIndex])navButtons[navIndex].classList.add("nav-selected");
@@ -3416,7 +3418,8 @@ $("customerSupportForm")?.addEventListener('submit',async e=>{
 
 function showAuthState(user){
   const status=$("authStatus"),fields=$("otpLoginFields"),logout=$("logoutBtn");
-  document.body.classList.toggle("mlm-guest-mode",!(user && /^phone_91[6-9]\d{9}$/.test(String(user.uid||""))));
+  // Do not force the whole app into the guest login screen on startup.
+  // showSection() enables the guest login presentation only when Account is opened.
   const uid=String(user&&user.uid||"");
   const match=uid.match(/^phone_91([6-9]\d{9})$/);
   const digits=match?match[1]:"";
@@ -5458,5 +5461,21 @@ body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #authStatus{
 }
 </style>
 
+<script id="modeluxe-public-home-startup-fix">
+(function(){
+  function openPublicHome(){
+    if(typeof window.showSection==="function"){
+      window.showSection("store");
+    }else if(typeof showSection==="function"){
+      showSection("store");
+    }
+  }
+  if(document.readyState==="loading"){
+    document.addEventListener("DOMContentLoaded",openPublicHome,{once:true});
+  }else{
+    openPublicHome();
+  }
+})();
+</script>
 </body>
 </html>
