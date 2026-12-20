@@ -2678,7 +2678,17 @@ function renderCart(){
 }
 function changeCartQty(index,d){const x=cart[Number(index)];if(!x)return;x.qty=Number(x.qty||0)+d;if(x.qty<=0)cart.splice(Number(index),1);save();renderCart()}
 function changeQty(id,d){const key=String(id);const x=cart.find(y=>String(y.id)===key);if(!x)return;x.qty=Number(x.qty||0)+d;if(x.qty<=0)cart=cart.filter(y=>String(y.id)!==key);save();renderCart()}
-function bottomNavClick(target,button){
+async function bottomNavClick(target,button){
+  // Wait for Firebase to restore a saved login before deciding which Account screen to show.
+  // Public storefront navigation remains available without signing in.
+  if(target==='account'){
+    try{
+      if(typeof authReady!=="undefined")await authReady;
+      if(typeof authStateReady!=="undefined")await authStateReady;
+    }catch(err){console.warn("Account session restore check:",err);}
+    if(auth&&auth.currentUser)showAuthState(auth.currentUser);
+    else showAuthState(null);
+  }
   document.querySelectorAll('.mainnav button').forEach(b=>b.classList.remove('navactive'));
   if(target==='store'){
     wishlistOnly=false;
@@ -2719,6 +2729,11 @@ function mainNavClick(target,button){
   showSection(target);
 }
 function showSection(s){
+  // Profile and order history are private; route signed-out visitors to the Account OTP screen.
+  if((s==="profile"||s==="myorders")&&!activeUserPhone){
+    s="account";
+    showToast("Please log in with mobile OTP to continue.");
+  }
   if(s!=="store")wishlistOnly=false;
   const navButtons=document.querySelectorAll(".bottom button");navButtons.forEach(b=>b.classList.remove("nav-selected"));
   const navIndex=(s==="account"||s==="profile"||s==="myorders"?3:(s==="categories"?1:(s==="store"?(wishlistOnly?2:0):-1)));if(navIndex>=0&&navButtons[navIndex])navButtons[navIndex].classList.add("nav-selected");
@@ -3506,7 +3521,9 @@ async function verifyLoginOTP(){
     success.className="mlm-success-overlay";
     success.innerHTML='<div class="mlm-success-tick">✓</div><strong>You are Verified!</strong><span>Welcome to Vaishu ModeLuxe</span>';
     document.body.appendChild(success);
-    showAuthState(credential.user);startCartCloudSync(credential.user);startWishlistCloudSync(credential.user);
+    showAuthState(credential.user);
+    showSection("account");
+    startCartCloudSync(credential.user);startWishlistCloudSync(credential.user);
     setTimeout(()=>{success.style.transition="opacity .45s";success.style.opacity="0";setTimeout(()=>success.remove(),500);},1350);
   }catch(err){
     await new Promise(resolve=>setTimeout(resolve,Math.max(0,5500-(Date.now()-mlmVerifyStartedAt))));
@@ -3523,8 +3540,11 @@ async function logoutPhoneUser(){
   $("mlmLoginCard")?.classList.remove("mlm-otp-sent","mlm-verifying","mlm-login-success");
   $("accountSection")?.classList.remove("mlm-otp-transition");
   document.querySelector(".mlm-success-overlay")?.remove();
-  showAuthState(null);showSection("account");
-  authMessage("You have been logged out.");
+  showAuthState(null);
+  // Logout returns to the public Home dashboard, not the OTP login screen.
+  showSection("store");
+  window.scrollTo({top:0,behavior:"smooth"});
+  showToast("You have been logged out.");
 }
 
 // Only the public Razorpay Key ID is used in browser code. Never add Key Secret here.
