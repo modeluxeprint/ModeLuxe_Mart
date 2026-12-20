@@ -1166,166 +1166,43 @@ body :not(i):not(svg):not(path):not(.material-icons):not([class^="fa"]):not([cla
 }
 </style>
 
-<style id="mlm-otp-visual-upgrade">
-@keyframes mlmOtpIn{from{opacity:0;transform:translateY(16px) scale(.97);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
-@keyframes mlmOtpFocus{0%,100%{box-shadow:0 0 0 3px #54d6ff25,0 0 14px #54d6ff44}50%{box-shadow:0 0 0 5px #54d6ff35,0 0 22px #54d6ff77}}
-@keyframes mlmOtpSpin{to{transform:rotate(360deg)}}
-@keyframes mlmOtpSuccess{0%{opacity:0;transform:scale(.5) rotate(-20deg)}70%{opacity:1;transform:scale(1.14) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
-@keyframes mlmOtpShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-.mlm-otp-field{animation:mlmOtpIn .45s ease both}
-.mlm-otp-caption{font-size:13px;color:#d9edff;margin:2px 0 11px;letter-spacing:.04em}
-.mlm-otp-boxes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(6px,2vw,11px);margin:12px 0 9px}
-.mlm-otp-boxes .mlm-otp-digit{box-sizing:border-box!important;width:100%!important;min-width:0!important;height:clamp(48px,13vw,62px)!important;padding:0!important;text-align:center!important;font-size:clamp(21px,6vw,29px)!important;font-weight:800!important;letter-spacing:0!important;color:#102d58!important;background:linear-gradient(180deg,#fff,#f1f7ff)!important;border:2px solid #c7e3ff!important;border-radius:13px!important;outline:none!important;box-shadow:0 5px 13px #001d5033,inset 0 2px 5px #153a6412!important;transition:border-color .18s,transform .18s,box-shadow .18s}
-.mlm-otp-boxes .mlm-otp-digit:focus{border-color:#58d8ff!important;transform:translateY(-3px) scale(1.035);animation:mlmOtpFocus 1.5s ease-in-out infinite}
-.mlm-otp-boxes .mlm-otp-digit.filled{border-color:#8ed8ff!important;background:linear-gradient(145deg,#e6f6ff,#fff)!important}
-.mlm-otp-boxes.is-error{animation:mlmOtpShake .42s ease}
-.mlm-otp-hint{font-size:13px;color:#d8edff;min-height:19px;margin-top:5px}
-#verifyOtpBtn.mlm-is-loading{opacity:.9;pointer-events:none}
-#verifyOtpBtn .mlm-button-spinner{display:inline-block;width:17px;height:17px;border:2px solid #0b3975aa;border-top-color:#fff;border-radius:50%;vertical-align:-3px;margin-right:9px;animation:mlmOtpSpin .7s linear infinite}
-#authMsg.mlm-otp-error{animation:mlmOtpShake .42s ease}
-#authMsg.mlm-otp-success{border:1px solid #9de8bd!important;background:#e6fff0!important;color:#087444!important;border-radius:14px;padding:12px!important}
-.mlm-otp-success-mark{display:inline-flex;align-items:center;justify-content:center;width:58px;height:58px;margin:5px auto 10px;border-radius:50%;background:linear-gradient(135deg,#eafff3,#80e8ad);color:#087744;font-size:35px;font-weight:900;box-shadow:0 0 0 8px #7ce5a633;animation:mlmOtpSuccess .55s cubic-bezier(.2,.9,.2,1) both}
-@media(max-width:360px){.mlm-otp-boxes{gap:5px}.mlm-otp-boxes .mlm-otp-digit{height:46px!important;border-radius:10px!important}}
-@media(prefers-reduced-motion:reduce){.mlm-otp-field,.mlm-otp-boxes .mlm-otp-digit:focus,.mlm-otp-success-mark{animation:none!important}}
-</style>
-
-<style id="mlm-otp-six-box-final-guard">
-/* Final OTP UI guard: six visible digit boxes; legacy combined input is storage-only. */
-#accountSection #otpVerifyArea .mlm-otp-boxes{
-  display:grid!important;
-  grid-template-columns:repeat(6,minmax(0,1fr))!important;
-  gap:clamp(5px,1.8vw,10px)!important;
-  width:100%!important;
-  margin:12px 0 10px!important;
-  visibility:visible!important;
-  opacity:1!important;
+<style id="mlm-video-otp-replacement">
+:root{
+  --mlm-v-indigo:#5a4ef0;
+  --mlm-v-indigo-dark:#3f35d6;
+  --mlm-v-navy:#0c1759;
+  --mlm-v-ink:#23243c;
+  --mlm-v-muted:#8f92a6;
+  --mlm-v-line:#e3e4ee;
 }
-#accountSection #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit{
-  display:block!important;
-  visibility:visible!important;
-  position:static!important;
-  width:100%!important;
-  min-width:0!important;
-  height:clamp(48px,13vw,62px)!important;
-  padding:0!important;
-  margin:0!important;
-  opacity:1!important;
-  pointer-events:auto!important;
-  text-align:center!important;
-  font-size:clamp(21px,6vw,29px)!important;
-  font-weight:800!important;
-  color:#102d58!important;
-  background:#fff!important;
-  border:2px solid #c7e3ff!important;
-  border-radius:12px!important;
-  box-sizing:border-box!important;
+
+@keyframes mlmVFadeUp{
+  from{opacity:0;transform:translateY(14px)}
+  to{opacity:1;transform:none}
 }
-#accountSection #otpVerifyArea #loginOtp{
-  display:none!important;
+@keyframes mlmVShake{
+  0%,100%{transform:translateX(0)}
+  20%,60%{transform:translateX(-7px)}
+  40%,80%{transform:translateX(7px)}
 }
-#accountSection #otpVerifyArea .mlm-otp-caption,
-#accountSection #otpVerifyArea #mlmOtpHint{display:block!important}
-@media(max-width:360px){
- #accountSection #otpVerifyArea .mlm-otp-boxes{gap:4px!important}
- #accountSection #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit{height:45px!important}
+@keyframes mlmVOrbit{
+  to{transform:rotate(360deg)}
 }
-</style>
-
-
-<style id="mlm-guest-login-motion">
-:root{--mlm-purple:#6547ee;--mlm-blue:#176fd0;--mlm-ink:#101b39}
-@keyframes mlmGuestRise{from{opacity:0;transform:translateY(24px) scale(.97);filter:blur(5px)}to{opacity:1;transform:none;filter:blur(0)}}
-@keyframes mlmGuestWave{0%,100%{transform:translateX(-8%) rotate(-5deg)}50%{transform:translateX(8%) rotate(5deg)}}
-@keyframes mlmMsgMorph{0%{transform:scale(1) rotate(0);border-radius:28px}55%{transform:scale(.28) rotate(180deg);border-radius:50%}100%{transform:scale(.48) rotate(360deg);border-radius:50%}}
-@keyframes mlmMsgPulse{0%,100%{box-shadow:0 0 0 0 #8d7bff55}50%{box-shadow:0 0 0 16px #8d7bff00}}
-@keyframes mlmOrbit{to{transform:rotate(360deg)}}
-@keyframes mlmDigitOrbit{0%{transform:rotate(0) translateX(0) scale(1)}50%{transform:rotate(180deg) translateX(0) scale(.75)}100%{transform:rotate(360deg) translateX(0) scale(1)}}
-@keyframes mlmVerifiedPop{0%{opacity:0;transform:scale(.3) rotate(-25deg)}65%{opacity:1;transform:scale(1.16) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
-@keyframes mlmGuestExit{to{opacity:0;transform:translateY(-24px) scale(.72);filter:blur(8px);max-height:0;margin:0;padding-top:0;padding-bottom:0}}
-.mlm-guest-brand{position:relative;overflow:hidden;text-align:center;margin:-4px -2px 18px;padding:25px 14px 23px;border-radius:24px;color:#fff;background:linear-gradient(145deg,#071d58,#1a57b9 55%,#5536c7);box-shadow:0 12px 30px #183b8b2a;animation:mlmGuestRise .7s both}
-.mlm-guest-brand:before,.mlm-guest-brand:after{content:"";position:absolute;left:-15%;width:130%;height:70px;border-radius:50%;pointer-events:none}
-.mlm-guest-brand:before{top:-38px;background:linear-gradient(90deg,#ffffff00,#7edbff88,#bd9aff99,#ffffff00);animation:mlmGuestWave 7s ease-in-out infinite}
-.mlm-guest-brand:after{bottom:-50px;background:linear-gradient(90deg,#ffffff00,#7edbff66,#d9a6ff88,#ffffff00);animation:mlmGuestWave 9s ease-in-out infinite reverse}
-.mlm-brand-word{position:relative;z-index:1;font-weight:900;letter-spacing:.22em;font-size:clamp(17px,4vw,23px);color:#e9f6ff}
-.mlm-brand-word span{color:#bba9ff}
-.mlm-brand-rule{height:2px;width:58px;margin:12px auto;background:linear-gradient(90deg,#67dcff,#c6aaff);border-radius:5px}
-.mlm-guest-brand h1{position:relative;z-index:1;color:#fff!important;font-size:clamp(23px,6vw,31px);line-height:1.18;margin:5px 0 7px}
-.mlm-guest-brand h1 span{display:block;color:#d9d0ff}
-.mlm-guest-brand p{position:relative;z-index:1;color:#e4edff!important;margin:0;font-size:14px}
-.mlm-account-heading{margin-top:0}
-body.mlm-guest-mode #accountSection>.mlm-account-heading,
-body.mlm-guest-mode #accountSection>.accountmenu,
-body.mlm-guest-mode #accountSection>#accountHint,
-body.mlm-guest-mode #accountSection>.contactbox,
-body.mlm-guest-mode #accountSection>#customerSupportBox{display:none!important}
-body.mlm-guest-mode #accountSection{padding-top:14px}
-body.mlm-guest-mode #mlmGuestBrand{display:block}
-body:not(.mlm-guest-mode) #mlmGuestBrand{display:none}
-.mlm-login-card{position:relative!important;overflow:hidden!important;border:1px solid #9dcaff!important;border-radius:26px!important;background:linear-gradient(145deg,#08245f,#1559b5 55%,#352b9b)!important;color:#fff!important;padding:22px!important;box-shadow:0 18px 44px #142e7a35!important;animation:mlmGuestRise .65s both}
-.mlm-login-card:before{content:"";position:absolute;pointer-events:none;inset:-50% -20%;background:linear-gradient(120deg,transparent 40%,#a7dfff25 49%,#c8b6ff2b 55%,transparent 64%);animation:mlmGuestWave 10s ease-in-out infinite}
-.mlm-login-card>*{position:relative;z-index:1}
-.mlm-login-card #otpLoginTitle{color:#fff!important;font-size:0!important;margin:0!important;height:0;overflow:hidden}
-.mlm-login-card #authStatus{display:none!important}
-.mlm-login-card #loginPhoneLabel,.mlm-login-card #loginOtpLabel,.mlm-login-card .mlm-otp-caption,.mlm-login-card .mlm-otp-hint{color:#edf3ff!important}
-.mlm-login-card input:not(.mlm-otp-digit){border-radius:15px!important;min-height:54px!important;background:#fff!important;color:#14203b!important}
-.mlm-login-card #sendOtpBtn,.mlm-login-card #verifyOtpBtn{border-radius:15px!important;background:linear-gradient(110deg,#d9d5ff,#a7baff,#7560f2)!important;color:#151d54!important;border:1px solid #e6e2ff!important;font-weight:900!important;box-shadow:0 8px 22px #0a174c55!important}
-.mlm-login-card .mlm-otp-boxes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:16px 0 10px;transition:all .5s}
-.mlm-login-card .mlm-otp-digit{min-width:0!important;width:100%!important;height:58px!important;padding:0!important;text-align:center!important;border:2px solid #d8e2ff!important;border-radius:13px!important;background:#fff!important;color:#18265a!important;font-size:25px!important;font-weight:900!important;box-shadow:0 5px 14px #081b4b35!important;transition:transform .18s,border-color .18s,box-shadow .18s!important}
-.mlm-login-card .mlm-otp-digit:focus{outline:0!important;border-color:#a99aff!important;box-shadow:0 0 0 4px #aa9bff44,0 5px 14px #081b4b35!important;transform:translateY(-3px)}
-.mlm-login-card .mlm-otp-digit.filled{background:linear-gradient(160deg,#fff,#f0edff)!important}
-.mlm-login-card.mlm-otp-sent{animation:mlmGuestRise .55s both}
-.mlm-login-card.mlm-otp-sent #loginPhoneLabel,
-.mlm-login-card.mlm-otp-sent #loginPhone,
-.mlm-login-card.mlm-otp-sent #recaptcha-container,
-.mlm-login-card.mlm-otp-sent #sendOtpBtn{display:none!important}
-.mlm-login-card.mlm-otp-sent #otpVerifyArea{display:block!important}
-.mlm-login-card.mlm-otp-sent #otpLoginTitle{height:0}
-.mlm-login-card.mlm-otp-sent:after{content:"✉";position:absolute;z-index:5;top:18px;right:20px;width:45px;height:45px;display:grid;place-items:center;border-radius:50%;font-size:25px;color:#fff;background:linear-gradient(135deg,#8e7cff,#4aa8ff);box-shadow:0 0 0 7px #ffffff20;animation:mlmMsgMorph .7s cubic-bezier(.2,.8,.2,1) both,mlmMsgPulse 2s 0.7s infinite}
-.mlm-login-card.mlm-verifying .mlm-otp-boxes{height:112px;display:flex;align-items:center;justify-content:center;position:relative}
-.mlm-login-card.mlm-verifying .mlm-otp-boxes{width:112px;margin:14px auto;animation:mlmOrbit 1.05s linear infinite}
-.mlm-login-card.mlm-verifying .mlm-otp-digit{position:absolute;width:35px!important;height:35px!important;min-width:35px!important;border-radius:50%!important;font-size:0!important;padding:0!important;background:linear-gradient(135deg,#fff,#9c8cff,#62d4ff)!important;border:3px solid #fff!important;box-shadow:0 0 13px #a99affaa!important}
-.mlm-login-card.mlm-verifying .mlm-otp-digit:nth-child(1){left:38px;top:0}
-.mlm-login-card.mlm-verifying .mlm-otp-digit:nth-child(2){left:70px;top:18px}
-.mlm-login-card.mlm-verifying .mlm-otp-digit:nth-child(3){left:70px;top:55px}
-.mlm-login-card.mlm-verifying .mlm-otp-digit:nth-child(4){left:38px;top:74px}
-.mlm-login-card.mlm-verifying .mlm-otp-digit:nth-child(5){left:6px;top:55px}
-.mlm-login-card.mlm-verifying .mlm-otp-digit:nth-child(6){left:6px;top:18px}
-.mlm-login-card.mlm-verifying #verifyOtpBtn{opacity:.75}
-.mlm-login-card.mlm-login-success{animation:mlmGuestExit .8s forwards;overflow:hidden!important}
-.mlm-success-overlay{position:fixed;z-index:99999;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(145deg,#071d58,#1b54b8 55%,#5837c5);color:#fff;text-align:center;animation:mlmGuestRise .45s both}
-.mlm-success-overlay .mlm-success-tick{width:112px;height:112px;border-radius:38% 62% 55% 45%;display:grid;place-items:center;background:linear-gradient(135deg,#d6d0ff,#8b78ff);font-size:62px;color:#fff;box-shadow:0 0 0 14px #ffffff17;animation:mlmVerifiedPop .7s both}
-.mlm-success-overlay strong{font-size:28px}
-.mlm-success-overlay span{color:#e1e7ff}
-@media(max-width:390px){.mlm-login-card .mlm-otp-boxes{gap:5px}.mlm-login-card .mlm-otp-digit{height:51px!important;font-size:22px!important}.mlm-login-card{padding:18px!important}}
-@media(prefers-reduced-motion:reduce){.mlm-guest-brand,.mlm-login-card,.mlm-success-overlay,.mlm-success-overlay .mlm-success-tick{animation:none!important}}
-</style>
-
-
-
-
-
-
-
-
-<style id="mlm-video-faithful-ui-v4">
-/* Video-inspired full-screen auth: preserve the existing phone OTP backend. */
-html:has(body.mlm-guest-mode), body.mlm-guest-mode{
-  width:100%;height:100%;margin:0!important;padding:0!important;overflow:hidden!important;
-  background:#fff!important;
+@keyframes mlmVCheckPop{
+  0%{opacity:0;transform:scale(.45) rotate(-18deg)}
+  70%{opacity:1;transform:scale(1.12) rotate(4deg)}
+  100%{opacity:1;transform:scale(1) rotate(0)}
 }
-body.mlm-guest-mode #accountSection{
-  position:fixed!important;inset:0!important;z-index:99990!important;
-  display:block!important;width:100vw!important;height:100vh!important;height:100dvh!important;
-  max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;
-  box-sizing:border-box!important;margin:0!important;padding:0 0 env(safe-area-inset-bottom)!important;
-  border:0!important;border-radius:0!important;background:#fff!important;box-shadow:none!important;
+
+/* Full-screen guest login layout matching video */
+html:has(body.mlm-guest-mode),
+body.mlm-guest-mode{
+  width:100%;height:100%;margin:0!important;padding:0!important;
+  overflow:hidden!important;background:#fff!important;
 }
 body.mlm-guest-mode header,
 body.mlm-guest-mode nav,
-body.mlm-guest-mode .bottom-nav,
 body.mlm-guest-mode .bottom,
-body.mlm-guest-mode #bottomNav,
-body.mlm-guest-mode #bottomNavBar,
 body.mlm-guest-mode #storeSection,
 body.mlm-guest-mode #cartSection,
 body.mlm-guest-mode #profileSection,
@@ -1340,577 +1217,180 @@ body.mlm-guest-mode #accountSection>.contactbox,
 body.mlm-guest-mode #accountSection>#customerSupportBox{
   display:none!important;
 }
+
+body.mlm-guest-mode #accountSection{
+  position:fixed!important;inset:0!important;z-index:99990!important;
+  width:100vw!important;height:100dvh!important;overflow-y:auto!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:#fff!important;
+}
+
+/* Top wave hero */
 body.mlm-guest-mode #accountSection .mlm-guest-brand{
-  position:relative!important;isolation:isolate!important;display:flex!important;
-  flex-direction:column!important;align-items:flex-start!important;justify-content:flex-end!important;
-  box-sizing:border-box!important;width:100%!important;height:44vh!important;height:44dvh!important;
-  min-height:300px!important;max-height:440px!important;margin:0!important;
-  padding:28px 24px 42px!important;overflow:hidden!important;
-  border:0!important;border-radius:0 0 0 0!important;text-align:left!important;
-  background:linear-gradient(160deg,#08134e 0%,#111d70 60%,#17125c 100%)!important;
-  box-shadow:none!important;animation:mlmGuestRise .6s both;
+  position:relative!important;overflow:hidden!important;
+  display:flex!important;flex-direction:column!important;justify-content:flex-start!important;
+  min-height:330px!important;padding:26px 24px 34px!important;
+  margin:0!important;border-radius:0!important;background:var(--mlm-v-navy)!important;
+  text-align:left!important;animation:mlmVFadeUp .45s ease both;
 }
-body.mlm-guest-mode #accountSection .mlm-guest-brand:before,
-body.mlm-guest-mode #accountSection .mlm-guest-brand:after{
-  content:none!important;
-  display:none!important;
+body.mlm-guest-mode #accountSection .mlm-guest-brand .mlm-smooth-wave-art{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  z-index:0!important;pointer-events:none!important;
 }
-body.mlm-guest-mode #accountSection .mlm-brand-word{
-  position:relative!important;z-index:2!important;align-self:flex-start!important;
-  margin:0 0 auto!important;color:#f5f6ff!important;
-  font:600 14px Arial,sans-serif!important;letter-spacing:.02em!important;
-  text-shadow:0 2px 10px #07104466!important;
+body.mlm-guest-mode #accountSection .mlm-guest-brand>*:not(.mlm-smooth-wave-art){
+  position:relative!important;z-index:2!important;
 }
-body.mlm-guest-mode #accountSection .mlm-brand-word span{color:#d4c5ff!important}
 body.mlm-guest-mode #accountSection .mlm-brand-rule{display:none!important}
+body.mlm-guest-mode #accountSection .mlm-brand-word{
+  font:700 15px/1.2 Arial,sans-serif!important;letter-spacing:.14em!important;color:#eef4ff!important;
+}
 body.mlm-guest-mode #accountSection .mlm-guest-brand h1{
-  position:relative!important;z-index:2!important;margin:0 0 7px!important;
-  color:#fff!important;font:400 clamp(34px,8vw,42px)/1.08 Arial,sans-serif!important;
-  letter-spacing:-1.4px!important;text-shadow:0 2px 14px #07104466!important;
+  margin:auto 0 6px!important;font:500 clamp(34px,8vw,44px)/1.06 Arial,sans-serif!important;
+  letter-spacing:-.03em!important;color:#fff!important;
 }
 body.mlm-guest-mode #accountSection .mlm-guest-brand h1 span{display:none!important}
 body.mlm-guest-mode #accountSection .mlm-guest-brand p{
-  position:relative!important;z-index:2!important;margin:0!important;
-  color:#dfe6ff!important;font:14px Arial,sans-serif!important;
+  margin:0!important;font:400 15px/1.4 Arial,sans-serif!important;color:#dce5ff!important;
 }
+
+/* Phone entry card */
 body.mlm-guest-mode #accountSection .mlm-login-card{
-  position:relative!important;display:block!important;box-sizing:border-box!important;
-  width:100%!important;min-height:56vh!important;margin:0!important;
-  padding:30px 25px 35px!important;border:0!important;border-radius:0!important;
-  background:#fff!important;color:#20223d!important;box-shadow:none!important;
-  overflow:visible!important;animation:mlmGuestRise .55s both;
+  background:#fff!important;color:var(--mlm-v-ink)!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  padding:28px 24px 36px!important;margin:0!important;
 }
-body.mlm-guest-mode #accountSection .mlm-login-card:before,
-body.mlm-guest-mode #accountSection .mlm-login-card:after{display:none!important}
 body.mlm-guest-mode #accountSection .mlm-login-card #otpLoginTitle,
 body.mlm-guest-mode #accountSection .mlm-login-card #authStatus{display:none!important}
-body.mlm-guest-mode #accountSection .mlm-login-card .field{margin:0 0 20px!important}
 body.mlm-guest-mode #accountSection .mlm-login-card #loginPhoneLabel{
-  display:block!important;margin:0 0 5px!important;color:#999aaa!important;
-  font:12px Arial,sans-serif!important;letter-spacing:.02em!important;
+  color:var(--mlm-v-muted)!important;font-size:12px!important;margin-bottom:4px!important;
 }
 body.mlm-guest-mode #accountSection .mlm-login-card #loginPhone{
-  display:block!important;width:100%!important;min-height:48px!important;box-sizing:border-box!important;
-  padding:8px 2px!important;border:0!important;border-bottom:1px solid #dedee8!important;
-  border-radius:0!important;background:#fff!important;color:#20223d!important;
-  box-shadow:none!important;font:16px Arial,sans-serif!important;
+  border:0!important;border-bottom:1.5px solid var(--mlm-v-line)!important;border-radius:0!important;
+  background:#fff!important;color:var(--mlm-v-ink)!important;font-size:17px!important;padding:10px 2px!important;
 }
 body.mlm-guest-mode #accountSection .mlm-login-card #loginPhone:focus{
-  outline:none!important;border-bottom:2px solid #6354e9!important;
-  box-shadow:0 2px 0 #6354e9!important;
+  outline:none!important;border-bottom-color:var(--mlm-v-indigo)!important;
 }
-body.mlm-guest-mode #accountSection .mlm-login-card #recaptcha-container{margin:5px 0!important}
 body.mlm-guest-mode #accountSection .mlm-login-card #sendOtpBtn,
 body.mlm-guest-mode #accountSection .mlm-login-card #verifyOtpBtn{
-  display:block!important;width:100%!important;min-height:48px!important;margin:17px 0 0!important;
-  border:0!important;border-radius:11px!important;
-  background:linear-gradient(105deg,#6858ee,#4b3edb)!important;
-  color:#fff!important;font:600 14px Arial,sans-serif!important;
-  box-shadow:0 5px 14px #5b4ce833!important;
+  min-height:48px!important;border-radius:12px!important;
+  background:linear-gradient(105deg,#6b5cf6,var(--mlm-v-indigo-dark))!important;
+  color:#fff!important;font-weight:700!important;box-shadow:0 8px 20px #5a4ef033!important;
 }
-body.mlm-guest-mode #accountSection .mlm-login-card #authMsg{
-  margin:12px 0 0!important;color:#777b91!important;font:12px/1.45 Arial,sans-serif!important;
-}
+
+/* OTP verification full screen */
 body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent{
   position:fixed!important;inset:0!important;z-index:99995!important;
-  width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100dvh!important;
-  margin:0!important;padding:0!important;overflow-y:auto!important;overflow-x:hidden!important;
-  border:0!important;border-radius:0!important;background:#fff!important;box-shadow:none!important;
-  animation:mlmGuestRise .45s both;
-}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent #otpLoginFields{
-  display:flex!important;flex-direction:column!important;align-items:stretch!important;
-  box-sizing:border-box!important;min-height:100dvh!important;margin:0!important;
-  padding:20px 25px 35px!important;background:#fff!important;
+  width:100vw!important;height:100dvh!important;padding:20px 24px 36px!important;
+  overflow-y:auto!important;background:#fff!important;animation:mlmVFadeUp .35s ease both;
 }
 body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent #loginPhoneLabel,
 body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent #loginPhone,
 body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent #recaptcha-container,
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent #sendOtpBtn{display:none!important}
+body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent #sendOtpBtn{
+  display:none!important;
+}
 body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent #otpVerifyArea{
-  display:flex!important;flex-direction:column!important;align-items:stretch!important;
-  flex:1!important;min-height:0!important;margin:0!important;padding:0!important;
+  display:flex!important;flex-direction:column!important;min-height:calc(100dvh - 40px);
 }
 body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent .mlm-otp-screen-head{
-  display:flex!important;flex-direction:column!important;align-items:center!important;
-  text-align:center!important;position:relative!important;margin:0!important;padding:42px 8px 24px!important;
+  position:relative;display:flex;flex-direction:column;align-items:center;
+  text-align:center;padding:44px 8px 18px;
 }
 body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent .mlm-otp-back{
-  position:absolute!important;left:0!important;top:0!important;width:36px!important;height:36px!important;
-  border:0!important;border-radius:50%!important;background:#f6f6fb!important;
-  color:#55566f!important;font:30px/30px Arial,sans-serif!important;
+  position:absolute;left:0;top:4px;width:38px;height:38px;border-radius:50%;
+  background:#f4f5fb;color:var(--mlm-v-ink);font-size:26px;line-height:1;padding:0;box-shadow:none;
 }
 body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent .mlm-mail-illustration{
-  display:grid!important;place-items:center!important;width:66px!important;height:66px!important;
-  margin:0 auto 22px!important;border-radius:17px!important;
-  background:linear-gradient(145deg,#5e5ce6,#7771f4)!important;
-  color:#fff!important;font:32px Arial,sans-serif!important;
-  box-shadow:0 8px 22px #6256e633!important;
+  width:68px;height:56px;border-radius:12px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#6f62f7,var(--mlm-v-indigo-dark));
+  color:#fff;font-size:28px;margin-bottom:18px;box-shadow:0 10px 24px #5a4ef038;
 }
 body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent .mlm-otp-screen-head h2{
-  margin:0 0 7px!important;color:#24243d!important;font:500 22px Arial,sans-serif!important;
+  margin:0 0 6px;font:600 24px/1.2 Arial,sans-serif;color:var(--mlm-v-ink);
 }
 body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent .mlm-otp-screen-head p{
-  margin:0!important;color:#a1a1af!important;font:12px/1.5 Arial,sans-serif!important;
+  margin:0;font-size:13px;color:var(--mlm-v-muted);max-width:290px;
 }
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent #loginOtpLabel,
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent .mlm-otp-caption,
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent .mlm-otp-hint{
-  color:#a0a0ae!important;text-align:center!important;font:11px Arial,sans-serif!important;
-}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent .mlm-otp-caption{display:none!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent .mlm-otp-boxes{
+
+/* 6 OTP boxes */
+#accountSection #otpVerifyArea .mlm-otp-boxes{
   display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
-  gap:7px!important;width:100%!important;margin:18px 0 8px!important;
+  gap:8px!important;max-width:360px;width:100%;margin:18px auto 10px!important;
 }
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent .mlm-otp-digit{
-  position:static!important;display:block!important;width:100%!important;min-width:0!important;
-  height:48px!important;box-sizing:border-box!important;padding:0!important;
-  border:1px solid #e2e2ec!important;border-radius:9px!important;
-  background:#fff!important;color:#5546dc!important;text-align:center!important;
-  font:600 19px Arial,sans-serif!important;box-shadow:0 2px 8px #25254a0a!important;
+#accountSection #otpVerifyArea .mlm-otp-boxes .mlm-otp-digit{
+  width:100%!important;height:52px!important;padding:0!important;text-align:center!important;
+  border:1.5px solid var(--mlm-v-line)!important;border-radius:11px!important;
+  background:#fff!important;color:var(--mlm-v-indigo-dark)!important;
+  font:700 20px/1 Arial,sans-serif!important;box-shadow:0 2px 8px #18204c0d!important;
+  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
 }
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent .mlm-otp-digit:focus{
-  border:1.5px solid #6858ee!important;box-shadow:0 0 0 3px #6858ee18!important;
+#accountSection #otpVerifyArea .mlm-otp-boxes .mlm-otp-digit:focus{
+  outline:none!important;border-color:var(--mlm-v-indigo)!important;
+  transform:translateY(-2px);box-shadow:0 0 0 3px #5a4ef024!important;
 }
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent #verifyOtpBtn{margin-top:20px!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-verification-flower{
-  display:block!important;position:relative!important;width:112px!important;height:112px!important;
-  margin:36px auto 20px!important;animation:mlmOrbit 1.15s linear infinite!important;
+#accountSection #otpVerifyArea .mlm-otp-boxes.is-error{animation:mlmVShake .4s ease}
+
+.mlm-otp-resend-row{
+  display:flex;justify-content:center;align-items:center;gap:8px;
+  font-size:12px;color:var(--mlm-v-muted);margin:6px 0 14px;
 }
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-verification-flower i{
-  position:absolute!important;left:43px!important;top:1px!important;width:26px!important;height:43px!important;
-  border-radius:20px!important;transform-origin:13px 55px!important;
-  background:linear-gradient(180deg,#d95ee7,#7051e8)!important;
-  box-shadow:0 3px 9px #7952e833!important;
+.mlm-otp-resend-btn{
+  background:transparent!important;color:var(--mlm-v-indigo)!important;
+  box-shadow:none!important;padding:4px 6px!important;font-size:12px!important;
 }
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-verification-flower i:nth-child(1){transform:rotate(0deg)!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-verification-flower i:nth-child(2){transform:rotate(45deg)!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-verification-flower i:nth-child(3){transform:rotate(90deg)!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-verification-flower i:nth-child(4){transform:rotate(135deg)!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-verification-flower i:nth-child(5){transform:rotate(180deg)!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-verification-flower i:nth-child(6){transform:rotate(225deg)!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-verification-flower i:nth-child(7){transform:rotate(270deg)!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-verification-flower i:nth-child(8){transform:rotate(315deg)!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-otp-boxes,
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #verifyOtpBtn,
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-otp-hint{
-  visibility:hidden!important;height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;
-}
+.mlm-otp-resend-btn:disabled{color:#b0b3c5!important;cursor:default}
+
+/* Verifying state: 6 real boxes form an orbiting ring */
 body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-otp-screen-head h2{
   font-size:0!important;
 }
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-otp-screen-head h2:after{
-  content:"Checking your code";font:500 20px Arial,sans-serif;color:#292943;
-}
-body.mlm-guest-mode .mlm-success-overlay{
-  position:fixed!important;inset:0!important;z-index:100000!important;
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  background:#fff!important;color:#25243f!important;
-}
-body.mlm-guest-mode .mlm-success-overlay strong{
-  color:#292943!important;font:500 22px Arial,sans-serif!important;
-}
-body.mlm-guest-mode .mlm-success-overlay span{
-  color:#9393a4!important;font:12px Arial,sans-serif!important;
-}
-@media(max-width:390px){
- body.mlm-guest-mode #accountSection .mlm-guest-brand{min-height:285px!important}
- body.mlm-guest-mode #accountSection .mlm-login-card{padding-left:22px!important;padding-right:22px!important}
- body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent #otpLoginFields{padding-left:21px!important;padding-right:21px!important}
- body.mlm-guest-mode #accountSection .mlm-login-card.mlm-otp-sent .mlm-otp-boxes{gap:6px!important}
-}
-@media(prefers-reduced-motion:reduce){
- body.mlm-guest-mode #accountSection .mlm-guest-brand:before,
- body.mlm-guest-mode #accountSection .mlm-guest-brand:after,
- body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-verification-flower{animation:none!important}
-}
-</style>
-
-
-<style id="mlm-real-otp-boxes-circle-loader">
-/* Verification loader is built from the six actual OTP inputs, not a separate icon. */
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-verification-flower{
-  display:none!important;
+body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-otp-screen-head h2::after{
+  content:"Checking your code";font:600 23px/1.2 Arial,sans-serif;color:var(--mlm-v-ink);
 }
 body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes{
-  display:block!important;
-  position:relative!important;
-  visibility:visible!important;
-  opacity:1!important;
-  width:184px!important;
-  height:184px!important;
-  min-height:184px!important;
-  margin:28px auto 22px!important;
-  padding:0!important;
-  overflow:visible!important;
-  border:0!important;
-  background:transparent!important;
-  animation:mlmRealOtpOrbit 1.35s linear infinite!important;
-  transform-origin:50% 50%!important;
+  position:relative!important;display:block!important;
+  width:176px!important;height:176px!important;margin:34px auto 24px!important;
+  animation:mlmVOrbit 1.4s linear infinite!important;
 }
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit{
-  display:grid!important;
-  place-items:center!important;
-  position:absolute!important;
-  width:42px!important;
-  min-width:42px!important;
-  height:42px!important;
-  padding:0!important;
-  margin:0!important;
-  box-sizing:border-box!important;
-  -webkit-appearance:none!important;
-  appearance:none!important;
-  border:2px solid #fff!important;
-  border-radius:13px!important;
-  background:linear-gradient(145deg,#8d7bff,#5545e8)!important;
-  color:#fff!important;
-  opacity:1!important;
-  visibility:visible!important;
-  pointer-events:none!important;
-  text-align:center!important;
-  font:700 15px Arial,sans-serif!important;
-  box-shadow:0 5px 15px #6251e855, inset 0 1px 3px #ffffff66!important;
-  transform:none!important;
-  animation:mlmOtpBoxPulse 1.1s ease-in-out infinite alternate!important;
+body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes .mlm-otp-digit{
+  position:absolute!important;width:38px!important;height:38px!important;
+  border-radius:999px!important;border:2px solid #fff!important;
+  background:linear-gradient(145deg,#9f7aea,var(--mlm-v-indigo))!important;
+  color:#fff!important;font-size:13px!important;pointer-events:none!important;
 }
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit:nth-child(1){left:71px!important;top:0!important;animation-delay:0s!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit:nth-child(2){left:132px!important;top:36px!important;animation-delay:.12s!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit:nth-child(3){left:132px!important;top:106px!important;animation-delay:.24s!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit:nth-child(4){left:71px!important;top:142px!important;animation-delay:.36s!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit:nth-child(5){left:10px!important;top:106px!important;animation-delay:.48s!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit:nth-child(6){left:10px!important;top:36px!important;animation-delay:.60s!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea #loginOtpLabel,
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-caption,
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-hint,
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea #verifyOtpBtn{
+body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes .mlm-otp-digit:nth-child(1){left:69px;top:0}
+body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes .mlm-otp-digit:nth-child(2){left:128px;top:34px}
+body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes .mlm-otp-digit:nth-child(3){left:128px;top:104px}
+body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes .mlm-otp-digit:nth-child(4){left:69px;top:138px}
+body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes .mlm-otp-digit:nth-child(5){left:10px;top:104px}
+body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes .mlm-otp-digit:nth-child(6){left:10px;top:34px}
+body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #verifyOtpBtn,
+body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-otp-resend-row,
+body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying .mlm-otp-hint{
   display:none!important;
 }
-@keyframes mlmRealOtpOrbit{
-  from{transform:rotate(0deg)}
-  to{transform:rotate(360deg)}
-}
-@keyframes mlmOtpBoxPulse{
-  from{filter:brightness(1);box-shadow:0 4px 12px #6251e844,inset 0 1px 3px #ffffff55}
-  to{filter:brightness(1.22);box-shadow:0 7px 20px #6251e877,inset 0 1px 5px #ffffff99}
-}
-@media(max-width:360px){
- body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes{
-  transform-origin:50% 50%;scale:.9;
- }
-}
-@media(prefers-reduced-motion:reduce){
- body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes,
- body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit{
-  animation:none!important;
- }
-}
-</style>
 
-
-
-<style id="mlm-smooth-curved-login-waves">
-body.mlm-guest-mode #accountSection .mlm-guest-brand{
-  position:relative!important;
-  isolation:isolate!important;
-  overflow:hidden!important;
-  min-height:340px!important;
-  display:flex!important;
-  flex-direction:column!important;
-  justify-content:flex-start!important;
-  text-align:left!important;
-  padding:28px 26px 34px!important;
-  border-radius:0 0 0 0!important;
-  background:#10165c!important;
+/* Verified full-screen state matching video */
+.mlm-verified-screen{
+  position:fixed;inset:0;z-index:100000;background:#fff;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:56px 24px 36px;text-align:center;animation:mlmVFadeUp .35s ease both;
 }
-body.mlm-guest-mode #accountSection .mlm-guest-brand .mlm-smooth-wave-art{
-  position:absolute!important;
-  inset:0!important;
-  z-index:0!important;
-  width:100%!important;
-  height:100%!important;
-  display:block!important;
-  pointer-events:none!important;
-  overflow:hidden!important;
+.mlm-verified-badge{
+  width:104px;height:104px;border-radius:30px;transform:rotate(12deg);
+  display:grid;place-items:center;
+  background:linear-gradient(145deg,#7868f8,var(--mlm-v-indigo-dark));
+  color:#fff;font-size:48px;box-shadow:0 16px 36px #5a4ef044;
+  animation:mlmVCheckPop .55s cubic-bezier(.2,.9,.25,1.2) both;
 }
-body.mlm-guest-mode #accountSection .mlm-guest-brand .mlm-brand-word{
-  align-self:flex-start!important;
-  margin:0!important;
-  font-size:clamp(16px,4vw,21px)!important;
-  letter-spacing:.14em!important;
-}
-body.mlm-guest-mode #accountSection .mlm-guest-brand .mlm-brand-rule{
-  display:none!important;
-}
-body.mlm-guest-mode #accountSection .mlm-guest-brand h1{
-  margin-top:auto!important;
-  margin-bottom:5px!important;
-  text-align:left!important;
-  font-size:clamp(36px,8vw,48px)!important;
-  font-weight:400!important;
-  letter-spacing:-.04em!important;
-  line-height:1.05!important;
-}
-body.mlm-guest-mode #accountSection .mlm-guest-brand h1 span{
-  display:none!important;
-}
-body.mlm-guest-mode #accountSection .mlm-guest-brand p{
-  text-align:left!important;
-  font-size:clamp(15px,4vw,19px)!important;
-  margin:0!important;
-}
-body.mlm-guest-mode #accountSection .mlm-guest-brand>*:not(.mlm-smooth-wave-art){
-  position:relative!important;
-  z-index:2!important;
-}
-@media(max-width:420px){
- body.mlm-guest-mode #accountSection .mlm-guest-brand{min-height:340px!important;padding:28px 24px 34px!important}
-}
-@media(prefers-reduced-motion:no-preference){
- body.mlm-guest-mode #accountSection .mlm-guest-brand .mlm-smooth-wave-art{
-   animation:mlmWaveDrift 13s ease-in-out infinite alternate!important;
-   transform-origin:center!important;
- }
-}
-@keyframes mlmWaveDrift{
-  0%{transform:scale(1) translateX(-.5%)}
-  50%{transform:scale(1.025,1.015) translateX(.5%)}
-  100%{transform:scale(1.01,1.025) translateX(-.4%)}
-}
-</style>
-
-
-<style id="mlm-video-send-otp-transform-v5">
-/* Send OTP: collapse the full welcome/dashboard into a mail mark, then reveal OTP cells. */
-body.mlm-guest-mode #accountSection.mlm-otp-transition{
-  background:#fff!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-guest-brand{
-  position:fixed!important;left:50%!important;top:16%!important;
-  width:74px!important;height:62px!important;min-height:62px!important;max-height:62px!important;
-  margin:0!important;padding:0!important;overflow:visible!important;
-  border-radius:12px!important;background:transparent!important;
-  transform:translate(-50%,-50%) scale(.12)!important;
-  opacity:0!important;pointer-events:none!important;
-  animation:mlmBrandCollapse .62s cubic-bezier(.2,.8,.2,1) forwards!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-guest-brand .mlm-smooth-wave-art{
-  opacity:0!important;animation:none!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-guest-brand>*:not(.mlm-smooth-wave-art){
-  opacity:0!important;
-}
-@keyframes mlmBrandCollapse{
-  0%{opacity:1;transform:translate(0,0) scale(1);filter:blur(0)}
-  55%{opacity:.75;transform:translate(0,-12vh) scale(.35);filter:blur(1px)}
-  100%{opacity:0;transform:translate(0,-16vh) scale(.08);filter:blur(5px)}
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent{
-  position:fixed!important;inset:0!important;z-index:99995!important;
-  width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100dvh!important;
-  box-sizing:border-box!important;margin:0!important;padding:0!important;
-  overflow-y:auto!important;overflow-x:hidden!important;
-  border:0!important;border-radius:0!important;background:#fff!important;
-  box-shadow:none!important;animation:mlmOtpWhiteScreen .45s ease-out both!important;
-}
-@keyframes mlmOtpWhiteScreen{
-  from{opacity:.2;transform:scale(.94);border-radius:28px}
-  to{opacity:1;transform:scale(1);border-radius:0}
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent #otpLoginFields{
-  display:block!important;position:relative!important;
-  width:100%!important;min-height:100dvh!important;height:auto!important;
-  box-sizing:border-box!important;margin:0!important;padding:0 25px 36px!important;
-  background:#fff!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent #loginPhoneLabel,
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent #loginPhone,
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent #recaptcha-container,
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent #sendOtpBtn,
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent #otpLoginTitle,
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent #authStatus{
-  display:none!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent #otpVerifyArea{
-  display:block!important;position:relative!important;
-  min-height:100dvh!important;height:auto!important;margin:0!important;padding:0!important;
-  overflow:visible!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-otp-screen-head{
-  display:flex!important;position:relative!important;
-  flex-direction:column!important;align-items:center!important;text-align:center!important;
-  box-sizing:border-box!important;margin:0!important;padding:15vh 8px 22px!important;
-  min-height:0!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-otp-back{
-  position:absolute!important;left:0!important;top:18px!important;
-  width:34px!important;height:34px!important;border:0!important;border-radius:50%!important;
-  background:#f6f6fa!important;color:#34344b!important;font:28px/30px Arial,sans-serif!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-mail-illustration{
-  display:grid!important;place-items:center!important;
-  width:64px!important;height:52px!important;margin:0 auto 20px!important;
-  border:0!important;border-radius:7px!important;
-  background:linear-gradient(145deg,#635cf1,#423be0)!important;
-  color:#fff!important;font:0 Arial,sans-serif!important;
-  box-shadow:0 7px 20px #5046df35!important;
-  position:relative!important;overflow:hidden!important;
-  transform-origin:center!important;
-  animation:mlmEnvelopePop .72s cubic-bezier(.18,.85,.25,1.25) .25s both!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-mail-illustration:before{
-  content:"";position:absolute;left:0;right:0;top:-1px;height:31px;
-  background:linear-gradient(140deg,#a9a7ff,#7770fa);
-  clip-path:polygon(0 0,100% 0,50% 100%);
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-mail-illustration:after{
-  content:"";position:absolute;left:0;right:0;bottom:0;height:31px;
-  background:linear-gradient(145deg,#5048e8,#7169f6);
-  clip-path:polygon(0 100%,50% 0,100% 100%);
-}
-@keyframes mlmEnvelopePop{
-  0%{opacity:0;transform:translateY(-45px) scale(.18) rotate(-18deg)}
-  65%{opacity:1;transform:translateY(5px) scale(1.12) rotate(3deg)}
-  100%{opacity:1;transform:translateY(0) scale(1) rotate(0)}
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-otp-screen-head h2{
-  display:block!important;margin:0 0 7px!important;color:#26263b!important;
-  font:500 22px Arial,sans-serif!important;letter-spacing:-.3px!important;
-  animation:mlmOtpTextIn .5s ease-out .7s both!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-otp-screen-head p{
-  display:block!important;max-width:280px!important;margin:0!important;
-  color:#9292a2!important;font:12px/1.55 Arial,sans-serif!important;
-  animation:mlmOtpTextIn .5s ease-out .82s both!important;
-}
-@keyframes mlmOtpTextIn{
-  from{opacity:0;transform:translateY(10px)}
-  to{opacity:1;transform:translateY(0)}
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-otp-field{
-  display:block!important;margin:0!important;padding:0!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent #loginOtpLabel,
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-otp-caption,
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-otp-hint{
-  display:none!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-otp-boxes{
-  display:grid!important;position:relative!important;
-  grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:7px!important;
-  width:100%!important;max-width:360px!important;margin:13px auto 8px!important;
-  padding:0!important;overflow:visible!important;
-  background:transparent!important;border:0!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-otp-digit{
-  display:block!important;position:relative!important;left:auto!important;top:auto!important;
-  width:100%!important;min-width:0!important;height:43px!important;
-  box-sizing:border-box!important;padding:0!important;margin:0!important;
-  border:1px solid #e1e1e9!important;border-radius:8px!important;
-  background:#fff!important;color:#5547e4!important;text-align:center!important;
-  font:600 17px Arial,sans-serif!important;
-  box-shadow:0 2px 8px #29294a0a!important;
-  transform-origin:center!important;
-  animation:mlmOtpBoxFlyIn .68s cubic-bezier(.2,.8,.25,1.25) both!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-otp-digit:nth-child(1){animation-delay:.78s!important}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-otp-digit:nth-child(2){animation-delay:.88s!important}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-otp-digit:nth-child(3){animation-delay:.98s!important}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-otp-digit:nth-child(4){animation-delay:1.08s!important}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-otp-digit:nth-child(5){animation-delay:1.18s!important}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-otp-digit:nth-child(6){animation-delay:1.28s!important}
-@keyframes mlmOtpBoxFlyIn{
-  0%{opacity:0;transform:translate(-78px,-90px) scale(.25) rotate(-20deg)}
-  65%{opacity:1;transform:translate(0,5px) scale(1.08) rotate(2deg)}
-  100%{opacity:1;transform:translate(0,0) scale(1) rotate(0)}
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent #verifyOtpBtn{
-  display:block!important;width:100%!important;min-height:46px!important;margin:20px 0 0!important;
-  border:0!important;border-radius:10px!important;
-  background:linear-gradient(105deg,#6658ed,#4c40df)!important;
-  color:#fff!important;font:600 14px Arial,sans-serif!important;
-  box-shadow:0 5px 14px #5b4ce822!important;
-  animation:mlmOtpTextIn .5s ease-out 1.4s both!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-verifying .mlm-otp-screen-head{
-  padding-top:18vh!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-verifying .mlm-otp-boxes{
-  display:block!important;width:184px!important;height:184px!important;
-  margin:30px auto!important;animation:mlmRealOtpOrbit 1.35s linear infinite!important;
-}
-body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-verifying .mlm-otp-digit{
-  position:absolute!important;width:42px!important;height:42px!important;
-  border-radius:13px!important;background:linear-gradient(145deg,#8d7bff,#5545e8)!important;
-  color:#fff!important;border:2px solid #fff!important;
-}
-@media(max-width:380px){
- body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent #otpLoginFields{padding-left:22px!important;padding-right:22px!important}
- body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-login-card.mlm-otp-sent .mlm-otp-boxes{gap:5px!important}
-}
-@media(prefers-reduced-motion:reduce){
- body.mlm-guest-mode #accountSection.mlm-otp-transition *,
- body.mlm-guest-mode #accountSection.mlm-otp-transition .mlm-guest-brand{animation:none!important}
-}
-</style>
-
-
-<style id="mlm-six-real-boxes-slow-circle-v6">
-/* Verification: the six real OTP cells assemble into the loader ring, starting with cell six. */
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes{
-  display:block!important;position:relative!important;
-  width:220px!important;height:220px!important;min-height:220px!important;
-  margin:24px auto 28px!important;padding:0!important;
-  border:0!important;background:transparent!important;overflow:visible!important;
-  transform-origin:50% 50%!important;
-  animation:mlmSixBoxRingTurn 14s linear 2.05s infinite!important;
-}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit{
-  display:grid!important;place-items:center!important;
-  position:absolute!important;width:40px!important;min-width:40px!important;height:40px!important;
-  box-sizing:border-box!important;padding:0!important;margin:0!important;
-  border:2px solid #fff!important;border-radius:12px!important;
-  background:linear-gradient(145deg,#9a8bff,#5946ed)!important;
-  color:#fff!important;text-align:center!important;
-  font:700 15px Arial,sans-serif!important;
-  box-shadow:0 5px 16px #6653ed55,inset 0 1px 4px #ffffff77!important;
-  opacity:1!important;visibility:visible!important;pointer-events:none!important;
-  transform-origin:center!important;
-  animation:mlmSixBoxJoinRing 1.65s cubic-bezier(.2,.72,.22,1) both!important;
-}
-/* Final six-cell ring positions */
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit:nth-child(1){left:90px!important;top:0!important;--join-x:-110px;--join-y:132px;animation-delay:.88s!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit:nth-child(2){left:158px!important;top:45px!important;--join-x:-66px;--join-y:132px;animation-delay:.70s!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit:nth-child(3){left:158px!important;top:125px!important;--join-x:-22px;--join-y:132px;animation-delay:.52s!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit:nth-child(4){left:90px!important;top:180px!important;--join-x:22px;--join-y:132px;animation-delay:.34s!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit:nth-child(5){left:22px!important;top:125px!important;--join-x:66px;--join-y:132px;animation-delay:.16s!important}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit:nth-child(6){left:22px!important;top:45px!important;--join-x:110px;--join-y:132px;animation-delay:0s!important}
-@keyframes mlmSixBoxJoinRing{
-  0%{opacity:.12;transform:translate(var(--join-x),var(--join-y)) scale(.48) rotate(-35deg);filter:blur(2px)}
-  58%{opacity:1;transform:translate(0,-5px) scale(1.12) rotate(5deg);filter:blur(0)}
-  78%{transform:translate(0,2px) scale(.96) rotate(-2deg)}
-  100%{opacity:1;transform:translate(0,0) scale(1) rotate(0);filter:blur(0)}
-}
-@keyframes mlmSixBoxRingTurn{
-  from{transform:rotate(0deg)}
-  to{transform:rotate(360deg)}
-}
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea #loginOtpLabel,
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-caption,
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-hint,
-body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea #verifyOtpBtn{
-  display:none!important;visibility:hidden!important;
-}
-@media(max-width:380px){
- body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes{
-  scale:.88!important;transform-origin:50% 50%!important;
- }
-}
-@media(prefers-reduced-motion:reduce){
- body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes,
- body.mlm-guest-mode #accountSection .mlm-login-card.mlm-verifying #otpVerifyArea .mlm-otp-boxes>.mlm-otp-digit{
-  animation:none!important;
- }
+.mlm-verified-badge span{transform:rotate(-12deg)}
+.mlm-verified-screen h2{margin:18px 0 6px;font:600 26px/1.2 Arial,sans-serif;color:var(--mlm-v-ink)}
+.mlm-verified-screen p{margin:0;font-size:14px;color:var(--mlm-v-muted)}
+.mlm-verified-cta{
+  width:100%;max-width:360px;min-height:48px;border-radius:12px;
+  background:linear-gradient(105deg,#6b5cf6,var(--mlm-v-indigo-dark))!important;
+  color:#fff!important;font-weight:700;
 }
 </style>
 
@@ -2121,7 +1601,7 @@ window.loadModeLuxeRazorpay=function(){
 <div class="mlm-otp-screen-head">
   <button type="button" class="mlm-otp-back" id="mlmOtpBack" aria-label="Back to mobile number">‹</button>
   <div class="mlm-mail-illustration" aria-hidden="true">✉</div>
-  <h2>Checking your code</h2>
+  <h2>Check your code</h2>
   <p>We sent a verification code to your mobile number.</p>
 </div>
 
@@ -3468,84 +2948,203 @@ authReady.then(()=>{
   },error=>{console.error("Firebase auth state error:",error);resolveInitialAuthState(null);});
   else resolveInitialAuthState(null);
 }).catch(error=>{console.error("Firebase auth initialization failed:",error);resolveInitialAuthState(auth&&auth.currentUser?auth.currentUser:null);});
-async function sendLoginOTP(){
-  const phone=$("loginPhone").value.trim().replace(/\D/g,"");
-  if(!/^[6-9]\d{9}$/.test(phone)){authMessage("Enter a valid 10-digit Indian mobile number.",true);return}
-  try{
-    $("sendOtpBtn").disabled=true;authMessage("Sending SMS OTP…");
-    const response=await fetch("https://modeluxe-otp.vaishumodeluxe.workers.dev/",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({action:"send",phoneNumber:"+91"+phone})
-    });
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok||result.success!==true||!result.requestId)throw new Error("OTP request was unsuccessful.");
-    pendingOtpRequestId=result.requestId;pendingOtpPhone=phone;
-    $("otpVerifyArea").classList.remove("hidden");
-    $("accountSection")?.classList.add("mlm-otp-transition");
-    $("mlmLoginCard")?.classList.add("mlm-otp-sent");
-    $("mlmOtpBoxes")?.querySelector(".mlm-otp-digit")?.focus({preventScroll:true});
-    authMessage("OTP sent by SMS. Enter the code you received.");
-  }catch(err){
-    console.error("OTP send failed:",err);
-    authMessage("Could not send OTP. Please check the OTP Worker and SMS provider settings.",true);
-  }finally{$("sendOtpBtn").disabled=false}
+let mlmOtpTimerId = null;
+
+function setOtpHeaderState(mode, phoneDigits) {
+  const head = document.querySelector("#otpVerifyArea .mlm-otp-screen-head");
+  if (!head) return;
+  const h2 = head.querySelector("h2");
+  const p = head.querySelector("p");
+  const masked = phoneDigits ? `+91 ••••••${phoneDigits.slice(-4)}` : "your mobile number";
+
+  if (mode === "error") {
+    if (h2) h2.textContent = "Let's try again";
+    if (p) p.textContent = "That code isn't right";
+  } else {
+    if (h2) h2.textContent = "Check your code";
+    if (p) p.textContent = `Enter the code sent to ${masked}`;
+  }
 }
-async function verifyLoginOTP(){
-  const phone=$("loginPhone").value.trim().replace(/\D/g,"");
-  const code=$("loginOtp").value.trim();
-  if(!pendingOtpRequestId||pendingOtpPhone!==phone){authMessage("Request an OTP for this mobile number first.",true);return}
-  if(!/^\d{4,6}$/.test(code)){authMessage("Enter the 4–6 digit OTP received by SMS.",true);return}
-  const mlmVerifyStartedAt=Date.now();
-  try{
-    $("mlmLoginCard")?.classList.add("mlm-verifying");
-    $("verifyOtpBtn")&&($("verifyOtpBtn").disabled=true);
-    const response=await fetch("https://modeluxe-otp.vaishumodeluxe.workers.dev/",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({action:"verify",requestId:pendingOtpRequestId,otpCode:code})
+
+function startOtpResendTimer(seconds = 30) {
+  clearInterval(mlmOtpTimerId);
+  let row = document.getElementById("mlmOtpResendRow");
+  if (!row) {
+    row = document.createElement("div");
+    row.id = "mlmOtpResendRow";
+    row.className = "mlm-otp-resend-row";
+    row.innerHTML = `<span>Didn't receive it?</span><button type="button" id="mlmResendOtpBtn" class="mlm-otp-resend-btn" onclick="sendLoginOTP()">Resend code</button>`;
+    $("verifyOtpBtn")?.insertAdjacentElement("beforebegin", row);
+  }
+  const btn = document.getElementById("mlmResendOtpBtn");
+  let left = seconds;
+  const tick = () => {
+    if (!btn) return;
+    if (left > 0) {
+      btn.disabled = true;
+      btn.textContent = `Resend code in ${left}s`;
+      left -= 1;
+    } else {
+      btn.disabled = false;
+      btn.textContent = "Resend code";
+      clearInterval(mlmOtpTimerId);
+    }
+  };
+  tick();
+  mlmOtpTimerId = setInterval(tick, 1000);
+}
+
+function clearOtpBoxes() {
+  const boxes = [...document.querySelectorAll("#mlmOtpBoxes .mlm-otp-digit")];
+  boxes.forEach(b => { b.value = ""; b.classList.remove("filled"); });
+  if ($("loginOtp")) $("loginOtp").value = "";
+  boxes[0]?.focus({ preventScroll: true });
+}
+
+function showVerifiedScreen(onContinue) {
+  document.querySelector(".mlm-verified-screen")?.remove();
+  const screen = document.createElement("div");
+  screen.className = "mlm-verified-screen";
+  screen.innerHTML = `
+    <div></div>
+    <div>
+      <div class="mlm-verified-badge" aria-hidden="true"><span>✓</span></div>
+      <h2>You're verified</h2>
+      <p>Your mobile number is confirmed.</p>
+    </div>
+    <button type="button" class="mlm-verified-cta" id="mlmVerifiedContinueBtn">Continue to Store</button>
+  `;
+  document.body.appendChild(screen);
+  screen.querySelector("#mlmVerifiedContinueBtn")?.addEventListener("click", () => {
+    screen.remove();
+    if (typeof onContinue === "function") onContinue();
+  });
+}
+
+async function sendLoginOTP() {
+  const phone = $("loginPhone").value.trim().replace(/\D/g, "");
+  if (!/^[6-9]\d{9}$/.test(phone)) {
+    authMessage("Enter a valid 10-digit Indian mobile number.", true);
+    return;
+  }
+  try {
+    $("sendOtpBtn").disabled = true;
+    authMessage("Sending SMS OTP…");
+    const response = await fetch("https://modeluxe-otp.vaishumodeluxe.workers.dev/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "send", phoneNumber: "+91" + phone })
     });
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok||result.success!==true||result.verified!==true)throw new Error("OTP verification was unsuccessful.");
-    const customToken=result.customToken||(result.firebase&&result.firebase.customToken);
-    if(!customToken)throw new Error("The OTP Worker did not return a Firebase custom token. Deploy the matching OTP Worker.");
-    if(!auth||typeof auth.signInWithCustomToken!=="function")throw new Error("Firebase Authentication SDK is unavailable.");
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.success !== true || !result.requestId) {
+      throw new Error("OTP request was unsuccessful.");
+    }
+    pendingOtpRequestId = result.requestId;
+    pendingOtpPhone = phone;
+    $("otpVerifyArea").classList.remove("hidden");
+    $("mlmLoginCard")?.classList.remove("mlm-verifying");
+    $("mlmLoginCard")?.classList.add("mlm-otp-sent");
+    setOtpHeaderState("sent", phone);
+    clearOtpBoxes();
+    startOtpResendTimer(30);
+    authMessage("");
+  } catch (err) {
+    console.error("OTP send failed:", err);
+    authMessage("Could not send OTP. Please check the OTP Worker and SMS provider settings.", true);
+  } finally {
+    $("sendOtpBtn").disabled = false;
+  }
+}
+
+async function verifyLoginOTP() {
+  const phone = $("loginPhone").value.trim().replace(/\D/g, "");
+  const code = $("loginOtp").value.trim();
+  const boxesEl = $("mlmOtpBoxes");
+  if (!pendingOtpRequestId || pendingOtpPhone !== phone) {
+    authMessage("Request an OTP for this mobile number first.", true);
+    return;
+  }
+  if (!/^\d{4,6}$/.test(code)) {
+    boxesEl?.classList.remove("is-error");
+    void boxesEl?.offsetWidth;
+    boxesEl?.classList.add("is-error");
+    setOtpHeaderState("error", phone);
+    return;
+  }
+  try {
+    $("mlmLoginCard")?.classList.add("mlm-verifying");
+    if ($("verifyOtpBtn")) $("verifyOtpBtn").disabled = true;
+
+    const response = await fetch("https://modeluxe-otp.vaishumodeluxe.workers.dev/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "verify", requestId: pendingOtpRequestId, otpCode: code })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.success !== true || result.verified !== true) {
+      throw new Error("OTP verification was unsuccessful.");
+    }
+    const customToken = result.customToken || (result.firebase && result.firebase.customToken);
+    if (!customToken) throw new Error("The OTP Worker did not return a Firebase custom token.");
+    if (!auth || typeof auth.signInWithCustomToken !== "function") {
+      throw new Error("Firebase Authentication SDK is unavailable.");
+    }
+
     await authReady;
     await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-    const credential=await auth.signInWithCustomToken(customToken);
-    if(!credential||!credential.user)throw new Error("Firebase sign-in could not be completed.");
-    const expectedUid="phone_91"+phone;
-    if(String(credential.user.uid||"")!==expectedUid || (result.uid && String(result.uid)!==expectedUid)){
+    const credential = await auth.signInWithCustomToken(customToken);
+    const expectedUid = "phone_91" + phone;
+    if (!credential?.user || String(credential.user.uid || "") !== expectedUid || (result.uid && String(result.uid) !== expectedUid)) {
       await auth.signOut();
-      throw new Error("Firebase UID does not match the verified mobile number. Please check the OTP Worker.");
+      throw new Error("Firebase UID does not match the verified mobile number.");
     }
-    mlmVolatileStore.setItem("mlm_sms_verified_phone",phone);
-    pendingOtpRequestId=null;pendingOtpPhone=null;
-    await new Promise(resolve=>setTimeout(resolve,Math.max(0,5500-(Date.now()-mlmVerifyStartedAt))));
+
+    clearInterval(mlmOtpTimerId);
+    mlmVolatileStore.setItem("mlm_sms_verified_phone", phone);
+    pendingOtpRequestId = null;
+    pendingOtpPhone = null;
+    $("mlmLoginCard")?.classList.remove("mlm-verifying", "mlm-otp-sent");
     $("otpVerifyArea").classList.add("hidden");
-    authMessage("Mobile OTP verified. You are now signed in.");
+    authMessage("");
+
+    showAuthState(credential.user);
+    startCartCloudSync(credential.user);
+    startWishlistCloudSync(credential.user);
+    showVerifiedScreen(() => showSection("store"));
+  } catch (err) {
+    console.error("OTP verification failed:", err);
     $("mlmLoginCard")?.classList.remove("mlm-verifying");
-    const success=document.createElement("div");
-    success.className="mlm-success-overlay";
-    success.innerHTML='<div class="mlm-success-tick">✓</div><strong>You are Verified!</strong><span>Welcome to Vaishu ModeLuxe</span>';
-    document.body.appendChild(success);
-    showAuthState(credential.user);startCartCloudSync(credential.user);startWishlistCloudSync(credential.user);
-    setTimeout(()=>{success.style.transition="opacity .45s";success.style.opacity="0";setTimeout(()=>success.remove(),500);},1350);
-  }catch(err){
-    $("mlmLoginCard")?.classList.remove("mlm-verifying");
-    console.error("OTP verification failed:",err);
-    authMessage("OTP verification failed. Please check the code and try again.",true);
+    setOtpHeaderState("error", phone);
+    boxesEl?.classList.remove("is-error");
+    void boxesEl?.offsetWidth;
+    boxesEl?.classList.add("is-error");
+    setTimeout(clearOtpBoxes, 450);
+  } finally {
+    if ($("verifyOtpBtn")) $("verifyOtpBtn").disabled = false;
   }
-  finally{if($("verifyOtpBtn"))$("verifyOtpBtn").disabled=false}
 }
-async function logoutPhoneUser(){
-  try{if(auth&&auth.currentUser)await auth.signOut()}catch(err){}
+
+async function logoutPhoneUser() {
+  clearInterval(mlmOtpTimerId);
+  try { if (auth && auth.currentUser) await auth.signOut(); } catch (err) {}
   mlmVolatileStore.removeItem("mlm_sms_verified_phone");
-  pendingOtpRequestId=null;pendingOtpPhone=null;
-  $("mlmLoginCard")?.classList.remove("mlm-otp-sent","mlm-verifying","mlm-login-success");
-  $("accountSection")?.classList.remove("mlm-otp-transition");
-  document.querySelector(".mlm-success-overlay")?.remove();
-  showAuthState(null);showSection("account");
+  pendingOtpRequestId = null;
+  pendingOtpPhone = null;
+  $("mlmLoginCard")?.classList.remove("mlm-otp-sent", "mlm-verifying", "mlm-login-success");
+  document.querySelector(".mlm-verified-screen")?.remove();
+  showAuthState(null);
+  showSection("account");
   authMessage("You have been logged out.");
 }
+
+document.getElementById("mlmOtpBack")?.addEventListener("click", () => {
+  clearInterval(mlmOtpTimerId);
+  pendingOtpRequestId = null;
+  pendingOtpPhone = null;
+  $("mlmLoginCard")?.classList.remove("mlm-otp-sent", "mlm-verifying");
+  $("otpVerifyArea")?.classList.add("hidden");
+  authMessage("");
+});
 
 // Only the public Razorpay Key ID is used in browser code. Never add Key Secret here.
 const RAZORPAY_KEY_ID = "rzp_live_U022BRZiNQxgQI";
@@ -4316,158 +3915,98 @@ body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #
 </style>
 
 
-
-
-
-<style id="mlm-final-six-box-circle-animation">
-/* Clean verification screen: one heading, no duplicated pseudo text. */
-#mlmLoginCard.mlm-verifying #otpVerifyArea .mlm-otp-screen-head h2{
-  font-size:22px!important;
-  line-height:1.25!important;
-  color:#28283e!important;
-  visibility:visible!important;
-}
-body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea .mlm-otp-screen-head h2{
-  font-size:22px!important;
-  line-height:1.25!important;
-  color:#28283e!important;
-  visibility:visible!important;
-}
-body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea .mlm-otp-screen-head h2:before,
-body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea .mlm-otp-screen-head h2:after{
-  content:none!important;
-  display:none!important;
-}
-
-/* The actual six OTP inputs assemble into a hexagonal circle.
-   Box 6 starts first, followed by 5, 4, 3, 2 and 1. */
-#mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes{
-  display:block!important;
-  position:relative!important;
-  visibility:visible!important;
-  opacity:1!important;
-  width:224px!important;
-  height:224px!important;
-  min-height:224px!important;
-  box-sizing:border-box!important;
-  margin:28px auto 30px!important;
-  padding:0!important;
-  overflow:visible!important;
-  border:0!important;
-  background:transparent!important;
+<style id="mlm-reference-six-otp-pills-loader">
+/* Exact reference-style loader: the six real OTP inputs become six orbiting capsules. */
+body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes{
+  display:block!important; visibility:visible!important; opacity:1!important;
+  position:relative!important; box-sizing:border-box!important;
+  width:264px!important; height:264px!important; min-height:264px!important;
+  margin:22px auto 28px!important; padding:0!important;
+  border:0!important; background:transparent!important; overflow:visible!important;
   transform-origin:50% 50%!important;
-  animation:mlmSixBoxCircleSpin 3.6s linear 1.9s infinite!important;
-  will-change:transform;
+  animation:mlmReferenceOrbit 3.8s linear 1.9s infinite!important;
 }
-#mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit{
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  position:absolute!important;
-  box-sizing:border-box!important;
-  width:44px!important;
-  min-width:44px!important;
-  height:44px!important;
-  margin:0!important;
-  padding:0!important;
-  border:2px solid #fff!important;
-  border-radius:13px!important;
-  background:linear-gradient(145deg,#8276ff 0%,#5846e8 58%,#4638d4 100%)!important;
-  color:#fff!important;
-  -webkit-text-fill-color:#fff!important;
-  caret-color:transparent!important;
-  text-align:center!important;
-  font:700 16px/1 Arial,sans-serif!important;
-  box-shadow:0 5px 16px rgba(86,67,225,.28),inset 0 1px 3px rgba(255,255,255,.55)!important;
-  pointer-events:none!important;
-  outline:0!important;
-  opacity:0!important;
-  visibility:visible!important;
+/* Six capsules occupy a circular path. Their text is hidden only during verification. */
+body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit{
+  display:flex!important; align-items:center!important; justify-content:center!important;
+  position:absolute!important; box-sizing:border-box!important;
+  width:38px!important; min-width:38px!important; height:58px!important;
+  margin:0!important; padding:0!important;
+  border:0!important; border-radius:24px!important;
+  color:transparent!important; caret-color:transparent!important;
+  font-size:0!important; text-shadow:none!important;
+  box-shadow:0 3px 12px #7b39db20!important;
+  pointer-events:none!important; outline:0!important;
   transform-origin:50% 50%!important;
-  animation:mlmSixBoxAssemble 1s cubic-bezier(.2,.72,.24,1) both!important;
-  will-change:transform,opacity;
+  opacity:0!important; visibility:visible!important;
+  animation:mlmReferenceCapsuleAssemble 1.45s cubic-bezier(.22,.72,.25,1) both!important;
 }
-
-/* Clockwise hexagon positions. */
-#mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(1){
-  left:90px!important;top:0!important;
-  --mlm-start-x:-90px;--mlm-start-y:92px;
-  animation-delay:1s!important;
-}
-#mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(2){
-  left:166px!important;top:44px!important;
-  --mlm-start-x:-166px;--mlm-start-y:48px;
-  animation-delay:.8s!important;
-}
-#mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(3){
-  left:166px!important;top:136px!important;
-  --mlm-start-x:-166px;--mlm-start-y:-44px;
-  animation-delay:.6s!important;
-}
-#mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(4){
-  left:90px!important;top:180px!important;
-  --mlm-start-x:-90px;--mlm-start-y:-88px;
-  animation-delay:.4s!important;
-}
-#mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(5){
-  left:14px!important;top:136px!important;
-  --mlm-start-x:62px;--mlm-start-y:-44px;
-  animation-delay:.2s!important;
-}
-#mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(6){
-  left:14px!important;top:44px!important;
-  --mlm-start-x:62px;--mlm-start-y:48px;
+/* Ring positions: clockwise from upper-left, with capsule gradients matching the video. */
+body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(1){
+  left:42px!important;top:54px!important;
+  background:linear-gradient(145deg,#ed55df,#bd38e9)!important;
+  --mlm-from-x:-142px;--mlm-from-y:0px;--mlm-tilt:-28deg;
   animation-delay:0s!important;
 }
-
-@keyframes mlmSixBoxAssemble{
+body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(2){
+  left:88px!important;top:14px!important;
+  background:linear-gradient(145deg,#d84de9,#a53de9)!important;
+  --mlm-from-x:-92px;--mlm-from-y:40px;--mlm-tilt:-12deg;
+  animation-delay:.18s!important;
+}
+body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(3){
+  left:145px!important;top:14px!important;
+  background:linear-gradient(145deg,#bb4be9,#8643e9)!important;
+  --mlm-from-x:-38px;--mlm-from-y:40px;--mlm-tilt:8deg;
+  animation-delay:.36s!important;
+}
+body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(4){
+  left:184px!important;top:54px!important;
+  background:linear-gradient(145deg,#9650ed,#6847e8)!important;
+  --mlm-from-x:0px;--mlm-from-y:0px;--mlm-tilt:28deg;
+  animation-delay:.54s!important;
+}
+body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(5){
+  left:184px!important;top:142px!important;
+  background:linear-gradient(145deg,#8050ed,#5745e5)!important;
+  --mlm-from-x:0px;--mlm-from-y:-88px;--mlm-tilt:-28deg;
+  animation-delay:.72s!important;
+}
+body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit:nth-child(6){
+  left:42px!important;top:142px!important;
+  background:linear-gradient(145deg,#7550eb,#5143df)!important;
+  --mlm-from-x:142px;--mlm-from-y:-88px;--mlm-tilt:28deg;
+  animation-delay:.90s!important;
+}
+@keyframes mlmReferenceCapsuleAssemble{
   0%{
-    opacity:0;
-    transform:translate(var(--mlm-start-x),var(--mlm-start-y)) scale(.42) rotate(-28deg);
-    filter:blur(2px);
+    opacity:0; transform:translate(var(--mlm-from-x),var(--mlm-from-y)) scale(.78) rotate(0deg);
+    filter:blur(1.5px);
   }
-  62%{
-    opacity:1;
-    transform:translate(0,0) scale(1.12) rotate(5deg);
+  58%{
+    opacity:1; transform:translate(0,0) scale(1.08) rotate(var(--mlm-tilt));
     filter:blur(0);
   }
-  82%{
-    opacity:1;
-    transform:translate(0,0) scale(.96) rotate(-2deg);
-  }
-  100%{
-    opacity:1;
-    transform:translate(0,0) scale(1) rotate(0);
-    filter:blur(0);
-  }
+  78%{opacity:1;transform:translate(0,0) scale(.96) rotate(var(--mlm-tilt))}
+  100%{opacity:1;transform:translate(0,0) scale(1) rotate(var(--mlm-tilt))}
 }
-@keyframes mlmSixBoxCircleSpin{
-  from{transform:rotate(0deg)}
-  to{transform:rotate(360deg)}
+/* After all six have arrived, rotate the six real capsules together as a slow loader. */
+@keyframes mlmReferenceOrbit{
+  0%{transform:rotate(0deg)}
+  100%{transform:rotate(360deg)}
 }
-
-/* Hide the inactive OTP helper controls while the verification animation runs. */
-#mlmLoginCard.mlm-verifying #otpVerifyArea #loginOtpLabel,
-#mlmLoginCard.mlm-verifying #otpVerifyArea .mlm-otp-caption,
-#mlmLoginCard.mlm-verifying #otpVerifyArea .mlm-otp-hint,
-#mlmLoginCard.mlm-verifying #otpVerifyArea #verifyOtpBtn{
-  display:none!important;
-  visibility:hidden!important;
-}
-#mlmLoginCard.mlm-verifying #otpLoginTitle,
-#mlmLoginCard.mlm-verifying #authStatus{
-  display:none!important;
-}
-@media(max-width:380px){
-  #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes{
-    zoom:.88;
-  }
+/* Hide helper text/buttons while the six-cell loader is active. */
+body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #loginOtpLabel,
+body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea .mlm-otp-caption,
+body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea .mlm-otp-hint,
+body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #verifyOtpBtn{
+  display:none!important;visibility:hidden!important;
 }
 @media(prefers-reduced-motion:reduce){
-  #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes,
-  #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit{
-    animation:none!important;
-  }
+ body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes,
+ body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #otpVerifyArea #mlmOtpBoxes > input.mlm-otp-digit{
+   animation:none!important;
+ }
 }
 </style>
 
