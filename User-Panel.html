@@ -5477,5 +5477,119 @@ body.mlm-guest-mode #accountSection #mlmLoginCard.mlm-verifying #authStatus{
   }
 })();
 </script>
+
+<script id="modeluxe-android-hardware-back-navigation">
+(function(){
+  if(window.__modeluxeBackNavigationInstalled) return;
+  window.__modeluxeBackNavigationInstalled = true;
+
+  var currentSection = "store";
+  var handlingPop = false;
+  var modalOpen = false;
+
+  function overlayIsOpen(id){
+    var el = document.getElementById(id);
+    return !!(el && !el.classList.contains("hidden"));
+  }
+  function setState(section, modal){
+    return { __modeluxeNav:true, section:section || currentSection || "store", modal:!!modal };
+  }
+  function installBase(){
+    var s = history.state;
+    if(!s || !s.__modeluxeNav){
+      history.replaceState(setState("store", false), "", location.href);
+    }
+    currentSection = (history.state && history.state.section) || "store";
+  }
+  installBase();
+
+  // Add a real browser-history entry for each in-app page. Android's system Back
+  // button then returns to the previous page instead of leaving the website.
+  if(typeof window.showSection === "function"){
+    var originalShowSection = window.showSection;
+    window.showSection = function(section){
+      var requested = section || "store";
+      if(!handlingPop && requested !== currentSection){
+        history.pushState(setState(requested, false), "", location.href);
+      }
+      currentSection = requested;
+      modalOpen = false;
+      return originalShowSection.apply(this, arguments);
+    };
+  }
+
+  if(typeof window.openProductDetails === "function"){
+    var originalOpenProductDetails = window.openProductDetails;
+    window.openProductDetails = function(){
+      var overlay = document.getElementById("productDetailOverlay");
+      var wasOpen = overlay && !overlay.classList.contains("hidden");
+      if(!handlingPop && !wasOpen){
+        history.pushState(setState(currentSection, true), "", location.href);
+      }
+      modalOpen = true;
+      return originalOpenProductDetails.apply(this, arguments);
+    };
+  }
+
+  if(typeof window.closeProductDetails === "function"){
+    var originalCloseProductDetails = window.closeProductDetails;
+    var wrappedCloseProductDetails = function(){
+      var state = history.state;
+      if(!handlingPop && state && state.__modeluxeNav && state.modal){
+        // Let popstate perform the actual close, keeping browser history in sync.
+        history.back();
+        return;
+      }
+      modalOpen = false;
+      return originalCloseProductDetails.apply(this, arguments);
+    };
+    wrappedCloseProductDetails.__modeluxeOriginal = originalCloseProductDetails;
+    window.closeProductDetails = wrappedCloseProductDetails;
+  }
+
+  window.addEventListener("popstate", function(event){
+    handlingPop = true;
+    var state = event.state;
+    var productOverlay = document.getElementById("productDetailOverlay");
+    var orderOverlay = document.getElementById("orderSuccessOverlay");
+
+    // Product details are the topmost layer; close them first.
+    if(productOverlay && !productOverlay.classList.contains("hidden")){
+      if(typeof window.closeProductDetails === "function"){
+        var closeFn = window.closeProductDetails;
+        // Temporarily call the original close without causing another history.back().
+        closeFn = closeFn.__modeluxeOriginal || closeFn;
+        if(closeFn !== window.closeProductDetails) closeFn();
+        else {
+          productOverlay.classList.add("hidden");
+          document.body.style.overflow = "";
+        }
+      } else {
+        productOverlay.classList.add("hidden");
+        document.body.style.overflow = "";
+      }
+      modalOpen = false;
+    } else if(orderOverlay && !orderOverlay.classList.contains("hidden")){
+      orderOverlay.classList.add("hidden");
+    } else {
+      var nextSection = state && state.__modeluxeNav && state.section ? state.section : "store";
+      currentSection = nextSection;
+      if(typeof window.showSection === "function"){
+        window.showSection(nextSection);
+      }
+      modalOpen = !!(state && state.__modeluxeNav && state.modal);
+    }
+    handlingPop = false;
+  });
+
+  // Keep the currently visible section in the current history entry after startup.
+  document.addEventListener("DOMContentLoaded", function(){
+    var state = history.state;
+    if(!state || !state.__modeluxeNav){
+      history.replaceState(setState("store", false), "", location.href);
+    }
+  }, {once:true});
+})();
+</script>
 </body>
 </html>
